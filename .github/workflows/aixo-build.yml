@@ -128,6 +128,13 @@ jobs:
                'private const val GITHUB_URL = "%s"' % REPO_URL),
               ('https://0peteradel.github.io/airpilot/privacy.html', REPO_URL + '#privacy'),
           ])
+          edit('app/src/main/java/io/airpilot/android/agent/PromptBuilder.kt', [
+              ('const val GITHUB_PROFILE_URL = "https://github.com/0PeterAdel"', 'const val GITHUB_PROFILE_URL = "%s"' % REPO_URL),
+              ('const val REPO_URL = "https://github.com/0PeterAdel/airpilot"', 'const val REPO_URL = "%s"' % REPO_URL),
+              ('const val REPO_URL = "https://github.com/0PeterAdel/aixo"', 'const val REPO_URL = "%s"' % REPO_URL),
+              ('const val WEBSITE_URL = "https://0peteradel.github.io/airpilot/"', 'const val WEBSITE_URL = "%s"' % REPO_URL),
+              ('const val WEBSITE_URL = "https://0peteradel.github.io/aixo/"', 'const val WEBSITE_URL = "%s"' % REPO_URL),
+          ])
           edit('app/src/main/java/io/airpilot/android/providers/VisionProvider.kt', [
               ('https://github.com/0PeterAdel/airpilot', REPO_URL),
           ])
