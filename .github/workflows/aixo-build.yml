@@ -558,6 +558,100 @@ jobs:
                   else:
                       print("service anchors not found")
 
+          # 12a6. the bar stops speaking when the voice stops, and a stopped run ends on a flat bar
+          _hp4 = resolve('app/src/main/java/io/airpilot/android/overlay/FloatingHudPill.kt')
+          if _hp4.exists():
+              _u = _hp4.read_text(encoding='utf-8')
+              if 'refreshRibbon' not in _u:
+                  _g1 = '        bars.setAccentColor(accentColor)\n        bars.setState(if (ribbonState >= 0)'
+                  _g2 = '        lastAccent = accentColor\n        bars.setAccentColor(accentColor)\n        bars.setState(if (ribbonState >= 0)'
+                  _g3 = '    fun setRibbonOnly(state: Int) {'
+                  _g4 = ('    private var lastAccent = 0xff22d3ee.toInt()\n\n'
+                         '    /** Re-derives the indicator from the label still on screen. */\n'
+                         '    fun refreshRibbon() {\n'
+                         '        bars.setState(ribbonStateFor(statusLabel.text.toString(), lastAccent))\n'
+                         '    }\n\n'
+                         '    fun setRibbonOnly(state: Int) {')
+                  if _g1 in _u and _g3 in _u:
+                      _u = _u.replace(_g1, _g2, 1).replace(_g3, _g4, 1)
+                      _hp4.write_text(_u, encoding='utf-8')
+                      print("pill can refresh its own state")
+                  else:
+                      print("pill refresh anchors not found")
+
+          _om4 = resolve('app/src/main/java/io/airpilot/android/overlay/OverlayManager.kt')
+          if _om4.exists():
+              _v = _om4.read_text(encoding='utf-8')
+              if 'refreshRibbon' not in _v:
+                  _i1 = 'import android.widget.FrameLayout\n'
+                  _i2 = 'import android.widget.FrameLayout\nimport android.widget.LinearLayout\n'
+                  _j1 = '    /** Changes only the indicator, used while a reply is being spoken. */\n'
+                  _j2 = ('    /** Puts the indicator back on the state its label describes. */\n'
+                         '    fun refreshRibbon() {\n'
+                         '        floatingPill.refreshRibbon()\n'
+                         '    }\n\n'
+                         '    /** Changes only the indicator, used while a reply is being spoken. */\n')
+                  _k1 = ('            compoundDrawablePadding = px(8)\n'
+                         '            setPadding(px(16), px(9), px(16), px(9))\n'
+                         '        }\n'
+                         '        windowMgr.addView(\n'
+                         '            pill,\n')
+                  _k2 = ('            compoundDrawablePadding = px(8)\n'
+                         '            setPadding(px(16), px(9), px(16), px(9))\n'
+                         '        }\n'
+                         '        // Aixo: a stopped run ends on a flat bar, not on a frozen wave.\n'
+                         '        pill.background = null\n'
+                         '        pill.setPadding(0, 0, 0, 0)\n'
+                         '        val stoppedBar = AixoRibbonView(service).apply {\n'
+                         '            setState(AixoRibbonView.STOPPED)\n'
+                         '            setAccentColor(0xff94a3b8.toInt())\n'
+                         '        }\n'
+                         '        val row = LinearLayout(service).apply {\n'
+                         '            orientation = LinearLayout.HORIZONTAL\n'
+                         '            gravity = Gravity.CENTER_VERTICAL\n'
+                         '            background = GradientDrawable().apply {\n'
+                         '                setColor(0xe60c1017.toInt())\n'
+                         '                cornerRadius = px(999).toFloat()\n'
+                         '                setStroke(maxOf(1, px(1)), 0x33ffffff)\n'
+                         '            }\n'
+                         '            setPadding(px(16), px(9), px(16), px(9))\n'
+                         '            addView(stoppedBar, LinearLayout.LayoutParams(px(44), px(16)).apply { marginEnd = px(10) })\n'
+                         '            addView(pill)\n'
+                         '        }\n'
+                         '        windowMgr.addView(\n'
+                         '            row,\n')
+                  _k3 = '        service.keepEndPill(pill, 4200L)'
+                  _k4 = '        service.keepEndPill(row, 4200L)'
+                  ok = _i1 in _v and _j1 in _v and _k1 in _v and _k3 in _v
+                  if ok:
+                      _v = _v.replace(_i1, _i2, 1).replace(_j1, _j2, 1).replace(_k1, _k2, 1).replace(_k3, _k4, 1)
+                      _om4.write_text(_v, encoding='utf-8')
+                      print("end pill carries the stopped bar")
+                  else:
+                      print("end pill anchors not found", _i1 in _v, _j1 in _v, _k1 in _v, _k3 in _v)
+
+          _sv5 = resolve('app/src/main/java/io/airpilot/android/service/AgentForegroundService.kt')
+          if _sv5.exists():
+              _w = _sv5.read_text(encoding='utf-8')
+              if 'UtteranceProgressListener' not in _w:
+                  _l1 = '                tts = TextToSpeech(this) { /* ready on callback */ }\n'
+                  _l2 = ('                tts = TextToSpeech(this) { /* ready on callback */ }\n'
+                         '                tts?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {\n'
+                         '                    override fun onStart(utteranceId: String?) {}\n'
+                         '                    override fun onDone(utteranceId: String?) {\n'
+                         '                        main.post { runCatching { overlay?.refreshRibbon() } }\n'
+                         '                    }\n'
+                         '                    override fun onError(utteranceId: String?) {\n'
+                         '                        main.post { runCatching { overlay?.refreshRibbon() } }\n'
+                         '                    }\n'
+                         '                })\n')
+                  if _l1 in _w:
+                      _w = _w.replace(_l1, _l2, 1)
+                      _sv5.write_text(_w, encoding='utf-8')
+                      print("tts completion resets the bar")
+                  else:
+                      print("tts anchor not found")
+
           # 12b. rename any resource file whose name still carries the upstream name
           for res_root in ['app/src/main/res', 'app/src/debug/res']:
               base = ROOT / res_root
