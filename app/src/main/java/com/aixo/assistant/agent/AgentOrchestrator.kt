@@ -265,21 +265,6 @@ class AgentOrchestrator(
 
             val target = service.currentTarget()
 
-        // Aixo guard: screen must match. If the accessibility root is a different
-        // package than the target we resolved, that target is stale: refuse instead
-        // of acting on a screen we did not expect.
-        val fgPackage = runCatching { service.rootInActiveWindow?.packageName?.toString() }.getOrNull()
-        val resolvedPackage = target?.appPackage
-        val uiAction = action is AgentAction.TapPoint || action is AgentAction.TapElement ||
-            action is AgentAction.FindAndTap || action is AgentAction.TypeText ||
-            action is AgentAction.TapAndType
-        if (uiAction && fgPackage != null && resolvedPackage != null && fgPackage != resolvedPackage) {
-            return ActionOutcome(
-                false,
-                "الشاشة اللي قدامي مش جوه " + resolvedPackage + "، فوقفت قبل ما ألمس أي حاجة. تحب أفتح التطبيق تاني؟",
-                mutatesScreen = false,
-            )
-        }
             val pkg = target?.appPackage ?: "unknown"
             if (pkg != "unknown") lastApp = pkg
             val elements = refreshUiElements()
@@ -522,6 +507,22 @@ class AgentOrchestrator(
     suspend fun executeAction(action: AgentAction): ActionOutcome {
         if (cancelled.get()) return ActionOutcome(false, "Cancelled", mutatesScreen = false)
         val target = service.currentTarget()
+
+        // Aixo guard: screen must match. If the accessibility root is a different
+        // package than the target we resolved, that target is stale: refuse instead
+        // of acting on a screen we did not expect.
+        val fgPackage = runCatching { service.rootInActiveWindow?.packageName?.toString() }.getOrNull()
+        val resolvedPackage = target?.appPackage
+        val uiAction = action is AgentAction.TapPoint || action is AgentAction.TapElement ||
+            action is AgentAction.FindAndTap || action is AgentAction.TypeText ||
+            action is AgentAction.TapAndType
+        if (uiAction && fgPackage != null && resolvedPackage != null && fgPackage != resolvedPackage) {
+            return ActionOutcome(
+                false,
+                "الشاشة اللي قدامي مش جوه " + resolvedPackage + "، فوقفت قبل ما ألمس أي حاجة. تحب أفتح التطبيق تاني؟",
+                mutatesScreen = false,
+            )
+        }
 
         // Resolve FindAndTap element before safety evaluation so risky labels still require user confirmation.
         val matchedFindElement = if (action is AgentAction.FindAndTap) {
