@@ -31,6 +31,7 @@ internal class AixoRibbonView(context: Context) : View(context) {
         const val LISTENING = 1
         const val THINKING = 2
         const val SPEAKING = 3
+        const val STOPPED = 4
 
         /** Preview harness: >= 0 forces a state with synthetic levels (screenshots, QA). */
         @JvmStatic
@@ -132,6 +133,12 @@ internal class AixoRibbonView(context: Context) : View(context) {
                 span = w
                 travel = 0f
             }
+            STOPPED -> {
+                thickness = 3f * density
+                amplitude = 0f
+                span = w * 0.5f
+                travel = 0f
+            }
             else -> {
                 thickness = 5.5f * density
                 amplitude = 0.6f * density
@@ -141,7 +148,11 @@ internal class AixoRibbonView(context: Context) : View(context) {
         }
 
         paint.color = accent
-        paint.alpha = if (state == REST) 200 else 235
+        paint.alpha = when (state) {
+            STOPPED -> 130
+            REST -> 200
+            else -> 235
+        }
 
         val start = if (state == THINKING) travel else 0f
         val end = start + span

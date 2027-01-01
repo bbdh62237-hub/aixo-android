@@ -355,6 +355,7 @@ class AgentForegroundService : Service() {
                 config = config,
                 onSpeak = { text ->
                     runCatching { tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "aixo_reply") }
+                    main.post { ov.setRibbonState(3) } // AixoRibbonView.SPEAKING
                 },
                 onStatus = { statusText ->
                     _status.value = statusText
@@ -659,6 +660,7 @@ class AgentForegroundService : Service() {
             receiverRegistered = false
         }
         ax.clearBinding()
+        runCatching { overlay?.setRibbonState(4) } // AixoRibbonView.STOPPED: the bar settles flat before it goes
         val shownPill = if (reason != null) overlay?.showEndPill(reason) == true else false
         if (!shownPill) overlay?.close()
         overlay = null

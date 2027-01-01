@@ -128,10 +128,29 @@ internal class FloatingHudPill(
         post { reportDockSlot() }
     }
 
-    fun setState(label: String, accentColor: Int = 0xff22d3ee.toInt()) {
+    fun setState(label: String, accentColor: Int = 0xff22d3ee.toInt(), ribbonState: Int = -1) {
         statusLabel.text = label
         bars.setAccentColor(accentColor)
+        bars.setState(if (ribbonState >= 0) ribbonState else ribbonStateFor(label, accentColor))
         post { reportDockSlot() }
+    }
+
+    fun setRibbonOnly(state: Int) {
+        bars.setState(state)
+    }
+
+    /**
+     * The label the service just set decides the indicator: listening ripples, work
+     * travels, speech opens up. The colour is the fallback, so a call site that
+     * forgets cannot leave the ribbon on a stale state.
+     */
+    private fun ribbonStateFor(label: String, accentColor: Int): Int = when {
+        label == context.getString(R.string.listening) -> AixoRibbonView.LISTENING
+        label == context.getString(R.string.working) -> AixoRibbonView.THINKING
+        accentColor == 0xff3b82f6.toInt() -> AixoRibbonView.THINKING
+        accentColor == 0xff22c55e.toInt() -> AixoRibbonView.THINKING
+        accentColor == 0xfff59e0b.toInt() -> AixoRibbonView.THINKING
+        else -> AixoRibbonView.LISTENING
     }
 
     fun getGliderSlotCenterOnScreen(): Pair<Float, Float>? {

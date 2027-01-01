@@ -92,9 +92,14 @@ class OverlayManager(
         windowMgr.addView(cursorOverlay, makeParams(MATCH_PARENT, MATCH_PARENT, FLAG_NOT_TOUCHABLE))
     }
 
-    fun setPillState(label: String, accentColor: Int = 0xff22d3ee.toInt()) {
-        floatingPill.setState(label, accentColor)
+    fun setPillState(label: String, accentColor: Int = 0xff22d3ee.toInt(), ribbonState: Int = -1) {
+        floatingPill.setState(label, accentColor, ribbonState)
         cursorOverlay.setAccentColor(accentColor)
+    }
+
+    /** Changes only the indicator, used while a reply is being spoken. */
+    fun setRibbonState(state: Int) {
+        floatingPill.setRibbonOnly(state)
     }
 
     fun setCursorBusy(busy: Boolean) {
