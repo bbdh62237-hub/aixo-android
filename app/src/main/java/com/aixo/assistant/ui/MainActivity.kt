@@ -914,6 +914,7 @@ class MainActivity : ComponentActivity() {
             item("widget", R.drawable.ic_menu_widget, R.string.menu_widget, R.string.menu_widget_hint, muted),
             item("replay", R.drawable.ic_menu_replay, R.string.menu_replay_setup, R.string.menu_replay_hint, muted),
             item("mcp", R.drawable.ic_menu_mcp, R.string.menu_mcp, R.string.menu_soon, 0xff64748b.toInt()),
+            DarkSheets.GridOption("ribbon_preview", R.drawable.ic_spark, "معاينة الشريط", "الحالات الأربع", 0xffa78bfa.toInt()),
         )
         val footerItems = listOf(
             DarkSheets.GridOption("check_update", R.drawable.ic_menu_update, "v$currentVer"),
@@ -955,6 +956,7 @@ class MainActivity : ComponentActivity() {
                     showStage(SetupStage.WELCOME)
                 }
                 "github" -> runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_URL))) }
+                "ribbon_preview" -> startActivity(Intent(this, RibbonPreviewActivity::class.java))
             }
         }
     }
