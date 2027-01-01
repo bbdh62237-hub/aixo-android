@@ -347,10 +347,18 @@ jobs:
           _orch = resolve('app/src/main/java/io/airpilot/android/agent/AgentOrchestrator.kt')
           if _orch.exists():
               _o = _orch.read_text(encoding='utf-8')
-              if 'Aixo guard: screen must match' not in _o:
-                  _a = '        val target = service.currentTarget()'
-                  _o = _o.replace(_a, _a + '\n\n' + GUARD_SCREEN.rstrip('\n'), 1)
-                  print('screen guard installed')
+              # self-healing: drop any previous copy (an earlier run put it in the wrong
+              # function, where `action` is not in scope), then insert inside executeAction.
+              _o = _o.replace(GUARD_SCREEN, '')
+              _a = ('    suspend fun executeAction(action: AgentAction): ActionOutcome {\n'
+                    '        if (cancelled.get()) return ActionOutcome(false, "Cancelled", mutatesScreen = false)\n'
+                    '        val target = service.currentTarget()')
+              if _a in _o:
+                  if GUARD_SCREEN.rstrip('\n') not in _o:
+                      _o = _o.replace(_a, _a + '\n\n' + GUARD_SCREEN.rstrip('\n'), 1)
+                      print('screen guard installed in executeAction')
+              else:
+                  print('WARN executeAction anchor missing')
               if 'Aixo guard: back must stay in app' not in _o:
                   if GUARD_BACK_OLD in _o:
                       _o = _o.replace(GUARD_BACK_OLD, GUARD_BACK_NEW, 1)
