@@ -174,7 +174,7 @@ jobs:
               _old = [l for l in _s.splitlines() if l.startswith('- You run on the ') or l.startswith('- Aixo is built on open-source')]
               _new = ("- Aixo is built on open-source components under the Apache License 2.0, and its licence and notices "
                       "ship with the source repository ($REPO_URL). If someone asks who made you, say you are your owner's own "
-                      "assistant, developed by عبده, and that your engine is built on open-source software. Do not claim you "
+                      "assistant, developed by Abdulrahman, and that your engine is built on open-source software. Do not claim you "
                       "wrote that engine yourself, and do not name or promote any other product.")
               if _old:
                   for l in _old:
@@ -270,8 +270,8 @@ jobs:
 
           # 12a. developer name and iOS design tokens
           import re as _re2
-          for _rel, _line in [('app/src/main/res/values/strings.xml', '<string name="home_credit">Aixo · developed by عبده</string>'),
-                              ('app/src/main/res/values-ar/strings.xml', '<string name="home_credit">أكسو · تطوير عبده</string>')]:
+          for _rel, _line in [('app/src/main/res/values/strings.xml', '<string name="home_credit">Aixo · developed by Abdulrahman</string>'),
+                              ('app/src/main/res/values-ar/strings.xml', '<string name="home_credit">أكسو · تطوير Abdulrahman</string>')]:
               _p = resolve(_rel)
               if _p.exists():
                   _t = _p.read_text(encoding='utf-8')
