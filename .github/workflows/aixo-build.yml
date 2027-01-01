@@ -21,6 +21,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: aixo-build
@@ -42,367 +43,7 @@ jobs:
 
           ROOT = pathlib.Path('.').resolve()
 
-          RIBBON_SRC = '// SPDX-License-Identifier: Apache-2.0
-          // Aixo: flat ribbon indicator for the floating HUD. Replaces the upstream orb/bars.
-
-          package com.aixo.assistant.overlay
-
-          import android.content.Context
-          import android.graphics.Canvas
-          import android.graphics.Paint
-          import android.graphics.Path
-          import android.os.SystemClock
-          import android.view.Choreographer
-          import android.view.View
-          import kotlin.math.abs
-          import kotlin.math.sin
-
-          /**
-           * A single flat ribbon that carries the assistant state by shape and motion:
-           *
-           *  - rest      a slim rounded bar, breathing very slowly
-           *  - listening the bar thickens and its edges ripple with the live voice level
-           *  - thinking  the bar thins into a short line that travels across the pill
-           *  - speaking  a slow open wave, wider than listening but calmer
-           *
-           * Only transform-like values are animated (path offsets, thickness, alpha), the
-           * frame loop is a Choreographer callback, and nothing glows.
-           */
-          internal class AixoRibbonView(context: Context) : View(context) {
-
-              companion object {
-                  const val REST = 0
-                  const val LISTENING = 1
-                  const val THINKING = 2
-                  const val SPEAKING = 3
-
-                  /** Preview harness: >= 0 forces a state with synthetic levels (screenshots, QA). */
-                  @JvmStatic
-                  var previewState: Int = -1
-              }
-
-              private val density = resources.displayMetrics.density
-              private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-              private val path = Path()
-
-              private var accent = 0xff007aff.toInt()
-              private var state = REST
-              private var phase = 0f
-              private var energy = 0f
-              private var running = false
-              private var lastMs = 0L
-
-              private val frameCallback = object : Choreographer.FrameCallback {
-                  override fun doFrame(frameTimeNanos: Long) {
-                      if (!running) return
-                      val now = SystemClock.uptimeMillis()
-                      val dt = ((now - lastMs).coerceIn(4L, 34L)) / 1000f
-                      lastMs = now
-
-                      val preview = previewState
-                      if (preview >= 0) {
-                          state = preview
-                          energy = 0.45f + 0.55f * abs(sin(now / 700f))
-                          phase += dt * (if (state == SPEAKING) 5.2f else 3.0f)
-                      } else {
-                          val bands = VoiceLevels.bands.value
-                          var sum = 0f
-                          for (v in bands) sum += v
-                          val live = if (bands.size == 0) 0f else (sum / bands.size).coerceIn(0f, 1f)
-                          energy += (live - energy) * 0.25f
-                          phase += dt * (if (state == SPEAKING) 5.2f else 3.0f)
-                      }
-                      invalidate()
-                      Choreographer.getInstance().postFrameCallback(this)
-                  }
-              }
-
-              fun setAccentColor(color: Int) {
-                  accent = color
-                  invalidate()
-              }
-
-              fun setState(newState: Int) {
-                  state = newState
-                  invalidate()
-              }
-
-              override fun onAttachedToWindow() {
-                  super.onAttachedToWindow()
-                  running = true
-                  lastMs = SystemClock.uptimeMillis()
-                  Choreographer.getInstance().postFrameCallback(frameCallback)
-              }
-
-              override fun onDetachedFromWindow() {
-                  running = false
-                  Choreographer.getInstance().removeFrameCallback(frameCallback)
-                  super.onDetachedFromWindow()
-              }
-
-              override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-                  val w = (72 * density).toInt()
-                  val h = (24 * density).toInt()
-                  setMeasuredDimension(resolveSize(w, widthMeasureSpec), resolveSize(h, heightMeasureSpec))
-              }
-
-              override fun onDraw(canvas: Canvas) {
-                  val w = width.toFloat()
-                  val cy = height / 2f
-                  if (w <= 0f) return
-
-                  val e = if (previewState >= 0) energy else energy.coerceIn(0f, 1f)
-                  val thickness: Float
-                  val amplitude: Float
-                  val span: Float
-                  val travel: Float
-
-                  when (state) {
-                      LISTENING -> {
-                          thickness = (6f + e * 7f) * density
-                          amplitude = (e * 4.5f) * density
-                          span = w
-                          travel = 0f
-                      }
-                      THINKING -> {
-                          thickness = 3.2f * density
-                          amplitude = 0f
-                          span = w * 0.42f
-                          travel = (0.5f + 0.5f * sin(phase * 0.55f)) * (w - span)
-                      }
-                      SPEAKING -> {
-                          thickness = 7.5f * density
-                          amplitude = (3f + e * 2.5f) * density
-                          span = w
-                          travel = 0f
-                      }
-                      else -> {
-                          thickness = 5.5f * density
-                          amplitude = 0.6f * density
-                          span = w * 0.62f
-                          travel = (w - span) / 2f
-                      }
-                  }
-
-                  paint.color = accent
-                  paint.alpha = if (state == REST) 200 else 235
-
-                  val start = if (state == THINKING) travel else 0f
-                  val end = start + span
-                  val step = 3f * density
-                  val waves = if (state == SPEAKING) 2.0f else 3.0f
-
-                  path.reset()
-                  var x = start
-                  var first = true
-                  while (x <= end) {
-                      val t = (x - start) / span
-                      val envelope = sin(t * 3.1415927f)
-                      val ang = t * waves * 6.2831855f + phase
-                      val y = cy + sin(ang) * amplitude * envelope
-                      if (first) {
-                          path.moveTo(x, y - thickness / 2f)
-                          first = false
-                      } else {
-                          path.lineTo(x, y - thickness / 2f)
-                      }
-                      x += step
-                  }
-                  x = end
-                  while (x >= start) {
-                      val t = (x - start) / span
-                      val envelope = sin(t * 3.1415927f)
-                      val ang = t * waves * 6.2831855f + phase
-                      val y = cy + sin(ang) * amplitude * envelope
-                      path.lineTo(x, y + thickness / 2f)
-                      x -= step
-                  }
-                  path.close()
-
-                  canvas.drawPath(path, paint)
-              }
-          }
-          '
-
-          package com.aixo.assistant.overlay
-
-          import android.content.Context
-          import android.graphics.Canvas
-          import android.graphics.Paint
-          import android.graphics.Path
-          import android.os.SystemClock
-          import android.view.Choreographer
-          import android.view.View
-          import kotlin.math.abs
-          import kotlin.math.sin
-
-          /**
-           * A single flat ribbon that carries the assistant state by shape and motion:
-           *
-           *  - rest      a slim rounded bar, breathing very slowly
-           *  - listening the bar thickens and its edges ripple with the live voice level
-           *  - thinking  the bar thins into a short line that travels across the pill
-           *  - speaking  a slow open wave, wider than listening but calmer
-           *
-           * Only transform-like values are animated (path offsets, thickness, alpha), the
-           * frame loop is a Choreographer callback, and nothing glows.
-           */
-          internal class AixoRibbonView(context: Context) : View(context) {
-
-              companion object {
-                  const val REST = 0
-                  const val LISTENING = 1
-                  const val THINKING = 2
-                  const val SPEAKING = 3
-
-                  /** Preview harness: >= 0 forces a state with synthetic levels (screenshots, QA). */
-                  @JvmStatic
-                  var previewState: Int = -1
-              }
-
-              private val density = resources.displayMetrics.density
-              private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-              private val path = Path()
-
-              private var accent = 0xff007aff.toInt()
-              private var state = REST
-              private var phase = 0f
-              private var energy = 0f
-              private var running = false
-              private var lastMs = 0L
-
-              private val frameCallback = object : Choreographer.FrameCallback {
-                  override fun doFrame(frameTimeNanos: Long) {
-                      if (!running) return
-                      val now = SystemClock.uptimeMillis()
-                      val dt = ((now - lastMs).coerceIn(4L, 34L)) / 1000f
-                      lastMs = now
-
-                      val preview = previewState
-                      if (preview >= 0) {
-                          state = preview
-                          energy = 0.45f + 0.55f * abs(sin(now / 700f))
-                          phase += dt * (if (state == SPEAKING) 5.2f else 3.0f)
-                      } else {
-                          val bands = VoiceLevels.bands.value
-                          var sum = 0f
-                          for (v in bands) sum += v
-                          val live = if (bands.isEmpty()) 0f else (sum / bands.size).coerceIn(0f, 1f)
-                          energy += (live - energy) * 0.25f
-                          phase += dt * (if (state == SPEAKING) 5.2f else 3.0f)
-                      }
-                      invalidate()
-                      Choreographer.getInstance().postFrameCallback(this)
-                  }
-              }
-
-              fun setAccentColor(color: Int) {
-                  accent = color
-                  invalidate()
-              }
-
-              fun setState(newState: Int) {
-                  state = newState
-                  invalidate()
-              }
-
-              override fun onAttachedToWindow() {
-                  super.onAttachedToWindow()
-                  running = true
-                  lastMs = SystemClock.uptimeMillis()
-                  Choreographer.getInstance().postFrameCallback(frameCallback)
-              }
-
-              override fun onDetachedFromWindow() {
-                  running = false
-                  Choreographer.getInstance().removeFrameCallback(frameCallback)
-                  super.onDetachedFromWindow()
-              }
-
-              override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-                  val w = (72 * density).toInt()
-                  val h = (24 * density).toInt()
-                  setMeasuredDimension(resolveSize(w, widthMeasureSpec), resolveSize(h, heightMeasureSpec))
-              }
-
-              override fun onDraw(canvas: Canvas) {
-                  val w = width.toFloat()
-                  val cy = height / 2f
-                  if (w <= 0f) return
-
-                  val e = if (previewState >= 0) energy else energy.coerceIn(0f, 1f)
-                  val thickness: Float
-                  val amplitude: Float
-                  val span: Float
-                  val travel: Float
-
-                  when (state) {
-                      LISTENING -> {
-                          thickness = (6f + e * 7f) * density
-                          amplitude = (e * 4.5f) * density
-                          span = w
-                          travel = 0f
-                      }
-                      THINKING -> {
-                          thickness = 3.2f * density
-                          amplitude = 0f
-                          span = w * 0.42f
-                          travel = (0.5f + 0.5f * sin(phase * 0.55f)) * (w - span)
-                      }
-                      SPEAKING -> {
-                          thickness = 7.5f * density
-                          amplitude = (3f + e * 2.5f) * density
-                          span = w
-                          travel = 0f
-                      }
-                      else -> {
-                          thickness = 5.5f * density
-                          amplitude = 0.6f * density
-                          span = w * 0.62f
-                          travel = (w - span) / 2f
-                      }
-                  }
-
-                  paint.color = accent
-                  paint.alpha = if (state == REST) 200 else 235
-
-                  val start = if (state == THINKING) travel else 0f
-                  val end = start + span
-                  val step = 3f * density
-                  val waves = if (state == SPEAKING) 2.0f else 3.0f
-
-                  path.reset()
-                  var x = start
-                  var first = true
-                  while (x <= end) {
-                      val t = (x - start) / span
-                      val envelope = sin(t * 3.1415927f)
-                      val ang = t * waves * 6.2831855f + phase
-                      val y = cy + sin(ang) * amplitude * envelope
-                      if (first) {
-                          path.moveTo(x, y - thickness / 2f)
-                          first = false
-                      } else {
-                          path.lineTo(x, y - thickness / 2f)
-                      }
-                      x += step
-                  }
-                  x = end
-                  while (x >= start) {
-                      val t = (x - start) / span
-                      val envelope = sin(t * 3.1415927f)
-                      val ang = t * waves * 6.2831855f + phase
-                      val y = cy + sin(ang) * amplitude * envelope
-                      path.lineTo(x, y + thickness / 2f)
-                      x -= step
-                  }
-                  path.close()
-
-                  canvas.drawPath(path, paint)
-              }
-          }
-          '
-
+          RIBBON_SRC = '// SPDX-License-Identifier: Apache-2.0\n// Aixo: flat ribbon indicator for the floating HUD. Replaces the upstream orb/bars.\n\npackage com.aixo.assistant.overlay\n\nimport android.content.Context\nimport android.graphics.Canvas\nimport android.graphics.Paint\nimport android.graphics.Path\nimport android.os.SystemClock\nimport android.view.Choreographer\nimport android.view.View\nimport kotlin.math.abs\nimport kotlin.math.sin\n\n/**\n * A single flat ribbon that carries the assistant state by shape and motion:\n *\n *  - rest      a slim rounded bar, breathing very slowly\n *  - listening the bar thickens and its edges ripple with the live voice level\n *  - thinking  the bar thins into a short line that travels across the pill\n *  - speaking  a slow open wave, wider than listening but calmer\n *\n * Only transform-like values are animated (path offsets, thickness, alpha), the\n * frame loop is a Choreographer callback, and nothing glows.\n */\ninternal class AixoRibbonView(context: Context) : View(context) {\n\n    companion object {\n        const val REST = 0\n        const val LISTENING = 1\n        const val THINKING = 2\n        const val SPEAKING = 3\n\n        /** Preview harness: >= 0 forces a state with synthetic levels (screenshots, QA). */\n        @JvmStatic\n        var previewState: Int = -1\n    }\n\n    private val density = resources.displayMetrics.density\n    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }\n    private val path = Path()\n\n    private var accent = 0xff007aff.toInt()\n    private var state = REST\n    private var phase = 0f\n    private var energy = 0f\n    private var running = false\n    private var lastMs = 0L\n\n    private val frameCallback = object : Choreographer.FrameCallback {\n        override fun doFrame(frameTimeNanos: Long) {\n            if (!running) return\n            val now = SystemClock.uptimeMillis()\n            val dt = ((now - lastMs).coerceIn(4L, 34L)) / 1000f\n            lastMs = now\n\n            val preview = previewState\n            if (preview >= 0) {\n                state = preview\n                energy = 0.45f + 0.55f * abs(sin(now / 700f))\n                phase += dt * (if (state == SPEAKING) 5.2f else 3.0f)\n            } else {\n                val bands = VoiceLevels.bands.value\n                var sum = 0f\n                for (v in bands) sum += v\n                val live = if (bands.size == 0) 0f else (sum / bands.size).coerceIn(0f, 1f)\n                energy += (live - energy) * 0.25f\n                phase += dt * (if (state == SPEAKING) 5.2f else 3.0f)\n            }\n            invalidate()\n            Choreographer.getInstance().postFrameCallback(this)\n        }\n    }\n\n    fun setAccentColor(color: Int) {\n        accent = color\n        invalidate()\n    }\n\n    fun setState(newState: Int) {\n        state = newState\n        invalidate()\n    }\n\n    override fun onAttachedToWindow() {\n        super.onAttachedToWindow()\n        running = true\n        lastMs = SystemClock.uptimeMillis()\n        Choreographer.getInstance().postFrameCallback(frameCallback)\n    }\n\n    override fun onDetachedFromWindow() {\n        running = false\n        Choreographer.getInstance().removeFrameCallback(frameCallback)\n        super.onDetachedFromWindow()\n    }\n\n    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {\n        val w = (72 * density).toInt()\n        val h = (24 * density).toInt()\n        setMeasuredDimension(resolveSize(w, widthMeasureSpec), resolveSize(h, heightMeasureSpec))\n    }\n\n    override fun onDraw(canvas: Canvas) {\n        val w = width.toFloat()\n        val cy = height / 2f\n        if (w <= 0f) return\n\n        val e = if (previewState >= 0) energy else energy.coerceIn(0f, 1f)\n        val thickness: Float\n        val amplitude: Float\n        val span: Float\n        val travel: Float\n\n        when (state) {\n            LISTENING -> {\n                thickness = (6f + e * 7f) * density\n                amplitude = (e * 4.5f) * density\n                span = w\n                travel = 0f\n            }\n            THINKING -> {\n                thickness = 3.2f * density\n                amplitude = 0f\n                span = w * 0.42f\n                travel = (0.5f + 0.5f * sin(phase * 0.55f)) * (w - span)\n            }\n            SPEAKING -> {\n                thickness = 7.5f * density\n                amplitude = (3f + e * 2.5f) * density\n                span = w\n                travel = 0f\n            }\n            else -> {\n                thickness = 5.5f * density\n                amplitude = 0.6f * density\n                span = w * 0.62f\n                travel = (w - span) / 2f\n            }\n        }\n\n        paint.color = accent\n        paint.alpha = if (state == REST) 200 else 235\n\n        val start = if (state == THINKING) travel else 0f\n        val end = start + span\n        val step = 3f * density\n        val waves = if (state == SPEAKING) 2.0f else 3.0f\n\n        path.reset()\n        var x = start\n        var first = true\n        while (x <= end) {\n            val t = (x - start) / span\n            val envelope = sin(t * 3.1415927f)\n            val ang = t * waves * 6.2831855f + phase\n            val y = cy + sin(ang) * amplitude * envelope\n            if (first) {\n                path.moveTo(x, y - thickness / 2f)\n                first = false\n            } else {\n                path.lineTo(x, y - thickness / 2f)\n            }\n            x += step\n        }\n        x = end\n        while (x >= start) {\n            val t = (x - start) / span\n            val envelope = sin(t * 3.1415927f)\n            val ang = t * waves * 6.2831855f + phase\n            val y = cy + sin(ang) * amplitude * envelope\n            path.lineTo(x, y + thickness / 2f)\n            x -= step\n        }\n        path.close()\n\n        canvas.drawPath(path, paint)\n    }\n}\n'
 
           REPO_URL = "https://github.com/bbdh62237-hub/aixo-android"
 
@@ -692,6 +333,46 @@ jobs:
               ('<item name="android:windowLightNavigationBar">false</item>', '<item name="android:windowLightNavigationBar">true</item>'),
           ])
 
+          # 12a1. safety guards: confirm first, never act on an unexpected screen, no blind back-out
+          edit('app/src/main/java/io/airpilot/android/safety/OnDeviceSafetyGate.kt', [
+              ('تسجيل الخروج|إلغاء الاشتراك',
+               'تسجيل الخروج|تسجيل خروج|الخروج من الحساب|خروج من الحساب|تبديل الحساب|تغيير الحساب|حذف الحساب|إلغاء الحساب|مسح البيانات|إلغاء الاشتراك'),
+          ])
+
+          GUARD_SCREEN = '        // Aixo guard: screen must match. If the accessibility root is a different\n        // package than the target we resolved, that target is stale: refuse instead\n        // of acting on a screen we did not expect.\n        val fgPackage = runCatching { service.rootInActiveWindow?.packageName?.toString() }.getOrNull()\n        val resolvedPackage = target?.appPackage\n        val uiAction = action is AgentAction.TapPoint || action is AgentAction.TapElement ||\n            action is AgentAction.FindAndTap || action is AgentAction.TypeText ||\n            action is AgentAction.TapAndType\n        if (uiAction && fgPackage != null && resolvedPackage != null && fgPackage != resolvedPackage) {\n            return ActionOutcome(\n                false,\n                "الشاشة اللي قدامي مش جوه " + resolvedPackage + "، فوقفت قبل ما ألمس أي حاجة. تحب أفتح التطبيق تاني؟",\n                mutatesScreen = false,\n            )\n        }\n'
+          GUARD_BACK_OLD = '            "back", "esc", "escape" -> {\n                val ok = service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)\n                ActionOutcome(ok, "Pressed Back")\n            }\n'
+          GUARD_BACK_NEW = '            "back", "esc", "escape" -> {\n                // Aixo guard: back must stay in app. Refuse out loud rather than\n                // silently walking him out of the app he is working in.\n                val fg = runCatching { service.rootInActiveWindow?.packageName?.toString() }.getOrNull()\n                val expected = target?.appPackage\n                if (expected != null && fg != null && fg != expected) {\n                    backPressStreak = 0\n                    ActionOutcome(\n                        false,\n                        "مش هضغط رجوع: إحنا مش جوه " + expected + "، والرجوع من هنا هيخرجني من التطبيق. قوللي أعمل إيه.",\n                        mutatesScreen = false,\n                    )\n                } else {\n                    backPressStreak += 1\n                    if (backPressStreak >= 2) {\n                        backPressStreak = 0\n                        ActionOutcome(\n                            false,\n                            "ضغطت رجوع مرتين على نفس الشاشة، وده هيخرجني من " + (expected ?: "التطبيق") + ". أخرج فعلاً ولا نكمل جوه؟",\n                            mutatesScreen = false,\n                        )\n                    } else {\n                        val ok = service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)\n                        ActionOutcome(ok, "Pressed Back")\n                    }\n                }\n            }\n'
+          GUARD_PROMPT = 'CONFIRM-FIRST & SCREEN-MATCH RULE (non-negotiable):\n- Before the FIRST action of any task, say one short Egyptian Arabic sentence naming the app and the thing, not the plan, and wait for his yes. Example: «هفتح واتساب وأدخل حساب ديدا، تمام؟» — never a paragraph.\n- If the screen in front of you is not the screen you expected (wrong app, wrong page, or the target text is not there), STOP and say so in one short sentence. Never tap, type, scroll or go back on an unmatched screen.\n- Never press back to escape a mismatch. If acting would mean leaving the app, say so and wait for him.\n- Logout, sign out, switch account, delete account and clear data are never implicit targets. If he did not say them, do not tap them.\n'
+
+          _orch = resolve('app/src/main/java/io/airpilot/android/agent/AgentOrchestrator.kt')
+          if _orch.exists():
+              _o = _orch.read_text(encoding='utf-8')
+              if 'Aixo guard: screen must match' not in _o:
+                  _a = '        val target = service.currentTarget()'
+                  _o = _o.replace(_a, _a + '\n\n' + GUARD_SCREEN.rstrip('\n'), 1)
+                  print('screen guard installed')
+              if 'Aixo guard: back must stay in app' not in _o:
+                  if GUARD_BACK_OLD in _o:
+                      _o = _o.replace(GUARD_BACK_OLD, GUARD_BACK_NEW, 1)
+                      print('back guard installed')
+                  else:
+                      print('WARN back anchor missing')
+              if 'private var backPressStreak' not in _o:
+                  _o = _o.replace('    private val liveLoopDetector = LoopDetector()',
+                                  '    private val liveLoopDetector = LoopDetector()\n    private var backPressStreak = 0', 1)
+              _orch.write_text(_o, encoding='utf-8')
+
+          _pb = resolve('app/src/main/java/io/airpilot/android/agent/PromptBuilder.kt')
+          if _pb.exists():
+              _t = _pb.read_text(encoding='utf-8')
+              if 'CONFIRM-FIRST & SCREEN-MATCH RULE' not in _t:
+                  _t = _t.replace('ACTION-FIRST & ULTRA-CONCISE RULE (DO MORE, TALK LESS):',
+                                  GUARD_PROMPT + '\nACTION-FIRST & ULTRA-CONCISE RULE (DO MORE, TALK LESS):', 1)
+                  _t = _t.replace('ACTION-FIRST & ULTRA-CONCISE RULE (DO MORE, TALK LESS — CRITICAL):',
+                                  GUARD_PROMPT + '\nACTION-FIRST & ULTRA-CONCISE RULE (DO MORE, TALK LESS — CRITICAL):', 1)
+                  _pb.write_text(_t, encoding='utf-8')
+                  print('prompt rules added')
+
           # 12a2. the floating HUD indicator: one flat ribbon instead of the orb/bars
           _ov = ROOT / 'app/src/main/java/com/aixo/assistant/overlay'
           if not _ov.exists():
@@ -846,14 +527,45 @@ jobs:
         run: |
           chmod +x ./gradlew
           mkdir -p dist
+          set -o pipefail
           if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
-            ./gradlew --no-daemon :app:assembleRelease --stacktrace
-            cp app/build/outputs/apk/release/app-release.apk "dist/Aixo-${GITHUB_RUN_NUMBER}.apk"
+            TASK=":app:assembleRelease"; OUT="app/build/outputs/apk/release/app-release.apk"; NAME="Aixo-${GITHUB_RUN_NUMBER}.apk"
           else
-            ./gradlew --no-daemon :app:assembleDebug --stacktrace
-            cp app/build/outputs/apk/debug/app-debug.apk "dist/Aixo-${GITHUB_RUN_NUMBER}-debug.apk"
+            TASK=":app:assembleDebug"; OUT="app/build/outputs/apk/debug/app-debug.apk"; NAME="Aixo-${GITHUB_RUN_NUMBER}-debug.apk"
           fi
+          ./gradlew --no-daemon --console=plain "$TASK" --stacktrace 2>&1 | tee "$RUNNER_TEMP/build.log"
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            grep -E "^e: |error:|Execution failed|Caused by" "$RUNNER_TEMP/build.log" | head -40 > "$RUNNER_TEMP/errors.txt" || true
+            echo "---- first build errors ----"
+            cat "$RUNNER_TEMP/errors.txt"
+            echo "----------------------------"
+            exit "$status"
+          fi
+          cp "$OUT" "dist/$NAME"
           (cd dist && sha256sum *.apk | tee SHA256SUMS)
+
+      - name: Publish build errors as an issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -s "$RUNNER_TEMP/errors.txt" ]; then
+            {
+              echo 'Gradle reported:'
+              echo '```'
+              head -40 "$RUNNER_TEMP/errors.txt"
+              echo '```'
+            } > "$RUNNER_TEMP/issue.md"
+          else
+            {
+              echo 'Build failed before Gradle produced error lines. Last 60 lines:'
+              echo '```'
+              tail -60 "$RUNNER_TEMP/build.log" 2>/dev/null || echo 'no build log'
+              echo '```'
+            } > "$RUNNER_TEMP/issue.md"
+          fi
+          gh issue create --title "Build failed: run ${GITHUB_RUN_NUMBER}" --body-file "$RUNNER_TEMP/issue.md" || true
 
       - name: Publish APK release
         env:
