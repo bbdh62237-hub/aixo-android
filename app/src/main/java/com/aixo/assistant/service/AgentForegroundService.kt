@@ -331,6 +331,15 @@ class AgentForegroundService : Service() {
 
             if (config.speakReplies && mode == SessionMode.SMART_VISION) {
                 tts = TextToSpeech(this) { /* ready on callback */ }
+                tts?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) {}
+                    override fun onDone(utteranceId: String?) {
+                        main.post { runCatching { overlay?.refreshRibbon() } }
+                    }
+                    override fun onError(utteranceId: String?) {
+                        main.post { runCatching { overlay?.refreshRibbon() } }
+                    }
+                })
             }
 
             val runtimeCtx = PromptBuilder.RuntimeContext(

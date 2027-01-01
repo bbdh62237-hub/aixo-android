@@ -130,9 +130,17 @@ internal class FloatingHudPill(
 
     fun setState(label: String, accentColor: Int = 0xff22d3ee.toInt(), ribbonState: Int = -1) {
         statusLabel.text = label
+        lastAccent = accentColor
         bars.setAccentColor(accentColor)
         bars.setState(if (ribbonState >= 0) ribbonState else ribbonStateFor(label, accentColor))
         post { reportDockSlot() }
+    }
+
+    private var lastAccent = 0xff22d3ee.toInt()
+
+    /** Re-derives the indicator from the label still on screen. */
+    fun refreshRibbon() {
+        bars.setState(ribbonStateFor(statusLabel.text.toString(), lastAccent))
     }
 
     fun setRibbonOnly(state: Int) {

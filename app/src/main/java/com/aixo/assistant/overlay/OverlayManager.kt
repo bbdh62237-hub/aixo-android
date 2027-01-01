@@ -22,6 +22,7 @@ import android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
 import android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
 import android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.TextView
 import com.aixo.assistant.R
 import com.aixo.assistant.copilot.CopilotContextHolder
@@ -95,6 +96,11 @@ class OverlayManager(
     fun setPillState(label: String, accentColor: Int = 0xff22d3ee.toInt(), ribbonState: Int = -1) {
         floatingPill.setState(label, accentColor, ribbonState)
         cursorOverlay.setAccentColor(accentColor)
+    }
+
+    /** Puts the indicator back on the state its label describes. */
+    fun refreshRibbon() {
+        floatingPill.refreshRibbon()
     }
 
     /** Changes only the indicator, used while a reply is being spoken. */
@@ -232,14 +238,33 @@ class OverlayManager(
             compoundDrawablePadding = px(8)
             setPadding(px(16), px(9), px(16), px(9))
         }
+        // Aixo: a stopped run ends on a flat bar, not on a frozen wave.
+        pill.background = null
+        pill.setPadding(0, 0, 0, 0)
+        val stoppedBar = AixoRibbonView(service).apply {
+            setState(AixoRibbonView.STOPPED)
+            setAccentColor(0xff94a3b8.toInt())
+        }
+        val row = LinearLayout(service).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = GradientDrawable().apply {
+                setColor(0xe60c1017.toInt())
+                cornerRadius = px(999).toFloat()
+                setStroke(maxOf(1, px(1)), 0x33ffffff)
+            }
+            setPadding(px(16), px(9), px(16), px(9))
+            addView(stoppedBar, LinearLayout.LayoutParams(px(44), px(16)).apply { marginEnd = px(10) })
+            addView(pill)
+        }
         windowMgr.addView(
-            pill,
+            row,
             makeParams(WRAP_CONTENT, WRAP_CONTENT, FLAG_NOT_TOUCHABLE).apply {
                 gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
                 y = safeTop + px(8)
             },
         )
-        service.keepEndPill(pill, 4200L)
+        service.keepEndPill(row, 4200L)
         return true
     }
 
