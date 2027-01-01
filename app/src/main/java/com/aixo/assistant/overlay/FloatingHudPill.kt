@@ -37,7 +37,7 @@ internal class FloatingHudPill(
     private var lastReportedCx = -1f
     private var lastReportedCy = -1f
 
-    private val bars = VoiceBarsView(context)
+    private val bars = AixoRibbonView(context)
     // Frameless transparent slot where the glider rests; tapping it opens Screen Copilot (Spotlight).
     private val gliderSlot = object : View(context) {
         override fun setPressed(pressed: Boolean) {
@@ -60,6 +60,30 @@ internal class FloatingHudPill(
         maxWidth = dp(164)
         includeFontPadding = false
     }
+
+    init {
+        // Hidden preview switch for screenshots and QA: long-press the pill to cycle
+        // rest -> listening -> thinking -> speaking -> live. Labelled, never shipped as UI.
+        isLongClickable = true
+        setOnLongClickListener {
+            AixoRibbonView.previewState = when (AixoRibbonView.previewState) {
+                -1 -> AixoRibbonView.LISTENING
+                AixoRibbonView.LISTENING -> AixoRibbonView.THINKING
+                AixoRibbonView.THINKING -> AixoRibbonView.SPEAKING
+                else -> -1
+            }
+            val label = when (AixoRibbonView.previewState) {
+                AixoRibbonView.LISTENING -> "preview: listening"
+                AixoRibbonView.THINKING -> "preview: thinking"
+                AixoRibbonView.SPEAKING -> "preview: speaking"
+                else -> "live"
+            }
+            statusLabel.text = label
+            true
+        }
+    }
+
+
     private val divider = View(context).apply {
         setBackgroundColor(0x33ffffff)
     }
