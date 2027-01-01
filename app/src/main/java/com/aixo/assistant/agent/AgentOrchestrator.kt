@@ -71,6 +71,7 @@ class AgentOrchestrator(
     private val main = Handler(Looper.getMainLooper())
     private val cancelled = AtomicBoolean(false)
     private val liveLoopDetector = LoopDetector()
+    private var backPressStreak = 0
     private val recentFastLock = Any()
     private var recentFastKey: String? = null
     private var recentFastDetail: String = ""
@@ -263,6 +264,22 @@ class AgentOrchestrator(
             onStatus(if (useThinking) "Thinking deeply ($step/${config.maxSteps})…" else "Step $step/${config.maxSteps}…")
 
             val target = service.currentTarget()
+
+        // Aixo guard: screen must match. If the accessibility root is a different
+        // package than the target we resolved, that target is stale: refuse instead
+        // of acting on a screen we did not expect.
+        val fgPackage = runCatching { service.rootInActiveWindow?.packageName?.toString() }.getOrNull()
+        val resolvedPackage = target?.appPackage
+        val uiAction = action is AgentAction.TapPoint || action is AgentAction.TapElement ||
+            action is AgentAction.FindAndTap || action is AgentAction.TypeText ||
+            action is AgentAction.TapAndType
+        if (uiAction && fgPackage != null && resolvedPackage != null && fgPackage != resolvedPackage) {
+            return ActionOutcome(
+                false,
+                "الشاشة اللي قدامي مش جوه " + resolvedPackage + "، فوقفت قبل ما ألمس أي حاجة. تحب أفتح التطبيق تاني؟",
+                mutatesScreen = false,
+            )
+        }
             val pkg = target?.appPackage ?: "unknown"
             if (pkg != "unknown") lastApp = pkg
             val elements = refreshUiElements()
@@ -1049,8 +1066,31 @@ class AgentOrchestrator(
     private fun handlePressKey(rawKey: String, target: ControlAccessibilityService.TargetWindow?): ActionOutcome {
         return when (rawKey.lowercase()) {
             "back", "esc", "escape" -> {
-                val ok = service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
-                ActionOutcome(ok, "Pressed Back")
+                // Aixo guard: back must stay in app. Refuse out loud rather than
+                // silently walking him out of the app he is working in.
+                val fg = runCatching { service.rootInActiveWindow?.packageName?.toString() }.getOrNull()
+                val expected = target?.appPackage
+                if (expected != null && fg != null && fg != expected) {
+                    backPressStreak = 0
+                    ActionOutcome(
+                        false,
+                        "مش هضغط رجوع: إحنا مش جوه " + expected + "، والرجوع من هنا هيخرجني من التطبيق. قوللي أعمل إيه.",
+                        mutatesScreen = false,
+                    )
+                } else {
+                    backPressStreak += 1
+                    if (backPressStreak >= 2) {
+                        backPressStreak = 0
+                        ActionOutcome(
+                            false,
+                            "ضغطت رجوع مرتين على نفس الشاشة، وده هيخرجني من " + (expected ?: "التطبيق") + ". أخرج فعلاً ولا نكمل جوه؟",
+                            mutatesScreen = false,
+                        )
+                    } else {
+                        val ok = service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+                        ActionOutcome(ok, "Pressed Back")
+                    }
+                }
             }
             "home" -> {
                 val ok = service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)

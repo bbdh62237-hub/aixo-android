@@ -64,7 +64,7 @@ internal class AixoRibbonView(context: Context) : View(context) {
                 val bands = VoiceLevels.bands.value
                 var sum = 0f
                 for (v in bands) sum += v
-                val live = if (bands.isEmpty()) 0f else (sum / bands.size).coerceIn(0f, 1f)
+                val live = if (bands.size == 0) 0f else (sum / bands.size).coerceIn(0f, 1f)
                 energy += (live - energy) * 0.25f
                 phase += dt * (if (state == SPEAKING) 5.2f else 3.0f)
             }
@@ -153,8 +153,9 @@ internal class AixoRibbonView(context: Context) : View(context) {
         var first = true
         while (x <= end) {
             val t = (x - start) / span
-            val envelope = sin(t * Math.PI).toFloat()
-            val y = cy + sin(t * waves * Math.PI * 2f + phase) * amplitude * envelope
+            val envelope = sin(t * 3.1415927f)
+            val ang = t * waves * 6.2831855f + phase
+            val y = cy + sin(ang) * amplitude * envelope
             if (first) {
                 path.moveTo(x, y - thickness / 2f)
                 first = false
@@ -166,8 +167,9 @@ internal class AixoRibbonView(context: Context) : View(context) {
         x = end
         while (x >= start) {
             val t = (x - start) / span
-            val envelope = sin(t * Math.PI).toFloat()
-            val y = cy + sin(t * waves * Math.PI * 2f + phase) * amplitude * envelope
+            val envelope = sin(t * 3.1415927f)
+            val ang = t * waves * 6.2831855f + phase
+            val y = cy + sin(ang) * amplitude * envelope
             path.lineTo(x, y + thickness / 2f)
             x -= step
         }
