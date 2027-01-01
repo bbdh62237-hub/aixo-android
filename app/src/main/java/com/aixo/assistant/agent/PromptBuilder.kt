@@ -19,9 +19,9 @@ object PromptBuilder {
     )
 
     const val CREATOR_NAME = "Peter Adel"
-    const val GITHUB_PROFILE_URL = "https://github.com/0PeterAdel"
-    const val REPO_URL = "https://github.com/0PeterAdel/aixo"
-    const val WEBSITE_URL = "https://0peteradel.github.io/aixo/"
+    const val GITHUB_PROFILE_URL = "https://github.com/bbdh62237-hub/aixo-android"
+    const val REPO_URL = "https://github.com/bbdh62237-hub/aixo-android"
+    const val WEBSITE_URL = "https://github.com/bbdh62237-hub/aixo-android"
 
     private val AIRPILOT_IDENTITY_BLOCK = """
 IDENTITY & ORIGIN (answer accurately and plainly when asked who or what you are):
