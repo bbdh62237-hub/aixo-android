@@ -234,8 +234,8 @@ class AppUpdateManager(
     }.getOrNull()
 
     companion object {
-        const val LATEST_RELEASE_API = "https://api.github.com/repos/0PeterAdel/airpilot/releases/latest"
-        const val RELEASES_PAGE_URL = "https://github.com/0PeterAdel/airpilot/releases/latest"
+        const val LATEST_RELEASE_API = "https://api.github.com/repos/bbdh62237-hub/aixo-android/releases/latest"
+        const val RELEASES_PAGE_URL = "https://github.com/bbdh62237-hub/aixo-android/releases/latest"
         const val CHECK_INTERVAL_MS = 15 * 60 * 1000L
         const val DEFAULT_ASSET_NAME = "AirPilot.apk"
         const val SHA256SUMS_ASSET_NAME = "SHA256SUMS"

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Peter Adel / AirPilot Contributors
-// https://github.com/0PeterAdel/airpilot
+// https://github.com/bbdh62237-hub/aixo-android
 
 package io.airpilot.android.providers
 
@@ -385,7 +385,7 @@ class OpenAICompatibleVisionProvider(
             builder.header("Authorization", "Bearer $apiKey")
         }
         if (vendorName == ProviderType.OPENROUTER.id) {
-            builder.header("HTTP-Referer", "https://github.com/0PeterAdel/airpilot")
+            builder.header("HTTP-Referer", "https://github.com/bbdh62237-hub/aixo-android")
             builder.header("X-Title", "AirPilot Android")
         }
 
@@ -432,7 +432,7 @@ class OpenAICompatibleVisionProvider(
             builder.header("Authorization", "Bearer $apiKey")
         }
         if (vendorName == ProviderType.OPENROUTER.id) {
-            builder.header("HTTP-Referer", "https://github.com/0PeterAdel/airpilot")
+            builder.header("HTTP-Referer", "https://github.com/bbdh62237-hub/aixo-android")
             builder.header("X-Title", "AirPilot Android")
         }
 

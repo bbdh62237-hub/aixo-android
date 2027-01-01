@@ -64,7 +64,7 @@ class WakeWordSetupActivity : ComponentActivity() {
         private const val REQUIRED_SAMPLES = 3
         private const val SAMPLE_RATE = SileroVadEngine.SAMPLE_RATE
         private const val CHUNK_SAMPLES = SileroVadEngine.CHUNK_SAMPLES
-        private val PRESET_PHRASES = listOf("Hey Pilot", "يا بايلوت", "Hey AirPilot", "يا صاحبي")
+        private val PRESET_PHRASES = listOf("يا أكسو", "Hey Aixo", "يا أكسو باشا", "يا صاحبي")
     }
 
     private lateinit var store: WakeProfileStore

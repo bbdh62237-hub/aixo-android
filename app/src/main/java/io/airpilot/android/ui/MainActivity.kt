@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_AUTO_START = "auto_start"
         const val EXTRA_STAY_IN_APP = "stay_in_app"
-        private const val GITHUB_URL = "https://github.com/0PeterAdel/airpilot"
+        private const val GITHUB_URL = "https://github.com/bbdh62237-hub/aixo-android"
     }
 
     private val setupBack = object : OnBackPressedCallback(false) {
@@ -929,7 +929,7 @@ class MainActivity : ComponentActivity() {
         ) { id ->
             when (id) {
                 "privacy" -> runCatching {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://0peteradel.github.io/airpilot/privacy.html")))
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/bbdh62237-hub/aixo-android#privacy")))
                 }
                 "providers" -> openProviderSettings()
                 "copilot" -> {
