@@ -40,17 +40,23 @@ jobs:
         continue-on-error: true
         run: |
           R=shots/report.txt
+          set +e
           set -x
           export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
           export PATH="$ANDROID_SDK_ROOT/emulator:$ANDROID_SDK_ROOT/platform-tools:$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$PATH"
           {
             echo "== env"
             echo "SDK=$ANDROID_SDK_ROOT"
-            which emulator adb sdkmanager avdmanager
+            ls "$ANDROID_SDK_ROOT" || true
             adb version
           } >> $R 2>&1
-          yes | sdkmanager --install "system-images;android-31;google_apis;x86_64" >> $R 2>&1
+          yes | sdkmanager --licenses >> $R 2>&1
+          yes | sdkmanager --install "emulator" "platform-tools" "system-images;android-31;google_apis;x86_64" >> $R 2>&1
           echo "sdkmanager=$?" >> $R
+          {
+            echo "== binaries"
+            which emulator adb sdkmanager avdmanager
+          } >> $R 2>&1
           echo no | avdmanager create avd -n aixo -k "system-images;android-31;google_apis;x86_64" -d pixel_5 --force >> $R 2>&1
           echo "avdmanager=$?" >> $R
           nohup emulator -avd aixo -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none > shots/emulator.log 2>&1 &
