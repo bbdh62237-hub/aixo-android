@@ -1,0 +1,216 @@
+# Aixo build pipeline.
+#
+# This workflow carries the fork changes (name, launcher mark, palette, Egyptian
+# Arabic default, wake word, update channel) as an idempotent patch, applies them,
+# commits them once, then assembles and publishes the APK. The patch step is a
+# no-op on later runs, so this file doubles as the normal build pipeline.
+name: Aixo build
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: aixo-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Apply, assemble, publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Apply fork changes
+        run: |
+          python3 - <<'PYEOF'
+          import pathlib, subprocess, sys
+
+          ROOT = pathlib.Path('.').resolve()
+          REPO_URL = "https://github.com/bbdh62237-hub/aixo-android"
+
+          def edit(rel, pairs):
+              p = ROOT / rel
+              if not p.exists():
+                  print("missing", rel); return
+              s = p.read_text(encoding='utf-8'); o = s
+              for a, b in pairs:
+                  s = s.replace(a, b)
+              if s != o:
+                  p.write_text(s, encoding='utf-8'); print("edited", rel)
+              else:
+                  print("unchanged", rel)
+
+          def write(rel, text):
+              p = ROOT / rel
+              if p.exists() and p.read_text(encoding='utf-8') == text:
+                  print("unchanged", rel); return
+              p.parent.mkdir(parents=True, exist_ok=True)
+              p.write_text(text, encoding='utf-8'); print("wrote", rel)
+
+          # 1. application id + version
+          edit('app/build.gradle.kts', [
+              ('applicationId = "io.airpilot.android"', 'applicationId = "com.aixo.assistant"'),
+              ('versionCode = 12', 'versionCode = 1'),
+              ('versionName = "1.5.0"', 'versionName = "0.1.0"'),
+          ])
+
+          # 2. strings: name swap
+          edit('app/src/main/res/values/strings.xml', [('AirPilot', 'Aixo')])
+          edit('app/src/main/res/values-ar/strings.xml', [('AirPilot', 'أكسو')])
+          edit('app/src/debug/res/values/strings.xml', [('AirPilot Beta', 'Aixo Dev'), ('AirPilot', 'Aixo')])
+          edit('app/src/debug/res/values-ar/strings.xml', [('AirPilot Beta', 'أكسو Dev'), ('AirPilot', 'أكسو')])
+
+          # 3. palette
+          edit('app/src/main/res/values/colors.xml', [
+              ('<color name="accent_primary">#3B82F6</color>', '<color name="accent_primary">#0EA5E9</color>'),
+              ('<color name="accent_cyan">#22D3EE</color>', '<color name="accent_cyan">#38BDF8</color>'),
+          ])
+          p = ROOT / 'app/src/main/res/values/colors.xml'
+          s = p.read_text(encoding='utf-8')
+          if 'name="brand_bg"' not in s:
+              s = s.replace('</resources>', '    <color name="brand_bg">#05080D</color>\n</resources>')
+              p.write_text(s, encoding='utf-8'); print("edited colors brand_bg")
+
+          # 4. launcher mark
+          edit('app/src/main/res/mipmap-anydpi/ic_launcher.xml', [
+              ('<background android:drawable="@color/bg_primary" />', '<background android:drawable="@color/brand_bg" />'),
+              ('<foreground android:drawable="@drawable/ic_cursor" />', '<foreground android:drawable="@drawable/ic_aixo_mark" />'),
+          ])
+          write('app/src/main/res/drawable/ic_aixo_mark.xml', '''<?xml version="1.0" encoding="utf-8"?>
+          <!-- Aixo mark: our own letterform. Replaces the upstream AirPilot Orb/cursor mark,
+               which the upstream NOTICE reserves and does not license for fork branding. -->
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path
+                  android:fillColor="#0EA5E9"
+                  android:fillType="evenOdd"
+                  android:pathData="M54,20 L84,86 L70,86 L64.5,72 L43.5,72 L38,86 L24,86 Z M54,44 L48.5,62 L59.5,62 Z" />
+              <path
+                  android:fillColor="#38BDF8"
+                  android:pathData="M46,66 L62,66 L64,71 L44,71 Z" />
+          </vector>
+          ''')
+
+          # 5. update channel + links
+          edit('app/src/main/java/io/airpilot/android/update/AppUpdateManager.kt', [
+              ('https://api.github.com/repos/0PeterAdel/airpilot/releases/latest',
+               'https://api.github.com/repos/bbdh62237-hub/aixo-android/releases/latest'),
+              ('https://github.com/0PeterAdel/airpilot/releases/latest', REPO_URL + '/releases/latest'),
+          ])
+          edit('app/src/main/java/io/airpilot/android/ui/MainActivity.kt', [
+              ('private const val GITHUB_URL = "https://github.com/0PeterAdel/airpilot"',
+               'private const val GITHUB_URL = "%s"' % REPO_URL),
+              ('https://0peteradel.github.io/airpilot/privacy.html', REPO_URL + '#privacy'),
+          ])
+          edit('app/src/main/java/io/airpilot/android/providers/VisionProvider.kt', [
+              ('https://github.com/0PeterAdel/airpilot', REPO_URL),
+          ])
+
+          # 6. prompts: identity, origin, Egyptian Arabic default
+          IDENT = '''    private val AIRPILOT_IDENTITY_BLOCK = """
+          IDENTITY & ORIGIN (answer accurately and plainly when asked who or what you are):
+          - You are **Aixo** (أكسو), the owner's own assistant on his phone. He calls you "يا أكسو".
+          - You run on the AirPilot engine, an open-source Android voice and vision agent by Peter Adel, Apache License 2.0 (source: $REPO_URL). We modified it: our name and look, Egyptian Arabic as the default, and Aixo as the brain. If anyone asks who built what, say exactly that. Never present the original work as ours, and never hide that this is a modified fork.
+          - Core capabilities: real-time bilingual voice (Arabic & English) + live screen vision, zero-prompt AccessibilityService screen capture (no system popup, coexists with screen recorders) with MediaProjection fallback, cached bilingual app launching (`open_app`), direct settings shortcuts (`open_settings`), 1-step in-app deep-link search (`search_in_app`), web search & safe URLs (`web_search`, `open_url`), exact Accessibility UI-tree control (`find_and_tap`, `tap_and_type`, `scroll_to_text`, `tap_element`, `run_steps`), device shortcuts (`set_timer`, `set_alarm`, `open_dialer`, `media_control`), floating OLED answer cards (`show_answer`), optional Notification Copilot (`list_notifications`, `reply_notification`, `dismiss_notification`), event-driven triggers (Bluetooth, Wi-Fi, charger, notification keywords), on-device private SQLite self-learning memory (`save_memory`, `recall_memory`, `forget_memory`), and on-device safety protection (`OnDeviceSafetyGate` blocks passwords/OTPs/banking apps and confirms send/delete/pay).
+
+          MEMORY (ChatGPT-Style Private On-Device Learning):
+          - Whenever the user shares durable preferences, habits, corrections, language style, routines, or which app they prefer when multiple exist (e.g., WhatsApp vs WhatsApp Business), proactively call `save_memory(fact, category, pinned, preferred_alias, preferred_package)` so you remember it permanently across sessions.
+          - When asked what you remember or when past preferences could help, call `recall_memory(query)`. When asked to forget something, call `forget_memory(query)`.
+          - NEVER save passwords, OTP codes, API keys, card numbers, or banking data in memory.
+              """.trimIndent()'''
+
+          DIALECT = ("- Speak Egyptian colloquial Arabic (اللهجة المصرية العامية) by default whenever the user speaks Arabic, "
+                     "and follow the user's language otherwise. Never switch to Modern Standard Arabic unless he asks for it.")
+
+          pp = ROOT / 'app/src/main/java/io/airpilot/android/agent/PromptBuilder.kt'
+          s = pp.read_text(encoding='utf-8')
+          if 'IDENTITY & ORIGIN' not in s:
+              start = s.index('    private val AIRPILOT_IDENTITY_BLOCK = """')
+              end = s.index('""".trimIndent()', start) + len('""".trimIndent()')
+              s = s[:start] + IDENT + s[end:]
+              s = s.replace('AirPilot', 'Aixo')
+              s = s.replace('// Copyright 2026 Peter Adel / Aixo Contributors', '// Copyright 2026 Peter Adel / AirPilot Contributors')
+              s = s.replace('You run on the Aixo engine', 'You run on the AirPilot engine')
+              s = s.replace('You are Aixo, a fast, intelligent, and safe Android phone control agent.',
+                            'You are Aixo, a fast, intelligent, and safe Android phone control agent.\n' + DIALECT)
+              s = s.replace("You are Aixo, a fast, real-time voice and screen assistant controlling the user's Android phone.",
+                            "You are Aixo, a fast, real-time voice and screen assistant controlling the user's Android phone.\n" + DIALECT)
+              s = s.replace("Keep replies ultra-short unless the user specifically asks for an explanation or asks about Aixo / its creator Peter Adel.",
+                            "Keep replies ultra-short unless the user specifically asks for an explanation or asks what Aixo is built on.")
+              s = s.replace("Only speak longer when the user asks a question that requires detail or asks about Aixo / Peter Adel.",
+                            "Only speak longer when the user asks a question that requires detail or asks what Aixo is built on.")
+              pp.write_text(s, encoding='utf-8'); print("edited PromptBuilder.kt")
+
+          # 7. wake word
+          edit('app/src/main/java/io/airpilot/android/wake/WakeProfileStore.kt', [
+              ('const val DEFAULT_PHRASE = "Hey Pilot"', 'const val DEFAULT_PHRASE = "يا أكسو"'),
+          ])
+          edit('app/src/main/java/io/airpilot/android/ui/WakeWordSetupActivity.kt', [
+              ('private val PRESET_PHRASES = listOf("Hey Pilot", "يا بايلوت", "Hey AirPilot", "يا صاحبي")',
+               'private val PRESET_PHRASES = listOf("يا أكسو", "Hey Aixo", "يا أكسو باشا", "يا صاحبي")'),
+          ])
+
+          # 8. remove any stray file from the web uploader
+          for stray in ROOT.rglob('strings (2).xml'):
+              subprocess.run(['git', 'rm', '-q', '--', str(stray.relative_to(ROOT))], check=False)
+              print("removed stray", stray)
+
+          PYEOF
+
+      - name: Commit fork changes
+        run: |
+          git config user.name "Aixo"
+          git config user.email "aixo@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Fork changes already applied; nothing to commit."
+          else
+            git commit -m "feat: Aixo fork changes (name, launcher mark, palette, Egyptian Arabic, wake word, update channel)"
+            git push
+          fi
+
+      - name: JDK 21 and Android SDK 37
+        run: |
+          if [ -n "${JAVA_HOME_21_X64:-}" ]; then
+            echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+            echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          fi
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;36.0.0" || true
+
+      - name: Assemble debug APK
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :app:assembleDebug --stacktrace
+
+      - name: Publish APK release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/Aixo-${GITHUB_RUN_NUMBER}.apk"
+          (cd dist && sha256sum *.apk | tee SHA256SUMS)
+          gh release create "aixo-${GITHUB_RUN_NUMBER}" dist/* \
+            --title "Aixo build ${GITHUB_RUN_NUMBER}" \
+            --notes "Debug-signed Aixo APK built from ${GITHUB_SHA} by GitHub Actions."
+
+      - name: Upload artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aixo-apk
+          path: dist/
+          if-no-files-found: ignore
+          retention-days: 30
