@@ -381,6 +381,35 @@ jobs:
                   _pb.write_text(_t, encoding='utf-8')
                   print('prompt rules added')
 
+          # 12a1b. clean stop: a run that dies must stop, say what it was doing, and let go
+          _svc = resolve('app/src/main/java/io/airpilot/android/service/AgentForegroundService.kt')
+          if _svc.exists():
+              _v = _svc.read_text(encoding='utf-8')
+              _old_catch = """            val result = try {
+                          brain.runSmartVisionTask(task, provider, thinking)
+                      } finally {
+                          main.post { ov.setCursorBusy(false) }
+                      }"""
+              _new_catch = """            val result = try {
+                          brain.runSmartVisionTask(task, provider, thinking)
+                      } catch (t: Throwable) {
+                          // Aixo: a run that dies mid-task stops cleanly, says what it was doing,
+                          // and leaves the screen exactly where the last action left it.
+                          Log.e("Aixo", "Run failed mid-task", t)
+                          "وقفت وأنا بعمل المهمة: " + (t.message ?: t.javaClass.simpleName)
+                      } finally {
+                          main.post { ov.setCursorBusy(false) }
+                      }"""
+              if _old_catch in _v and 'Run failed mid-task' not in _v:
+                  _v = _v.replace(_old_catch, _new_catch, 1)
+                  print("clean-stop catch installed")
+              _old_pill = 'val shownPill = if (reason != null && timedOut) overlay?.showEndPill(reason) == true else false'
+              _new_pill = 'val shownPill = if (reason != null) overlay?.showEndPill(reason) == true else false'
+              if _old_pill in _v:
+                  _v = _v.replace(_old_pill, _new_pill, 1)
+                  print("end pill now shown for every stop reason")
+              _svc.write_text(_v, encoding='utf-8')
+
           # 12a2. the floating HUD indicator: one flat ribbon instead of the orb/bars
           _ov = ROOT / 'app/src/main/java/com/aixo/assistant/overlay'
           if not _ov.exists():
@@ -425,6 +454,28 @@ jobs:
                   _h = _h.replace(_anchor, _anchor + '\n\n' + _init, 1)
                   _hp.write_text(_h, encoding='utf-8')
                   print("preview switch wired")
+
+          # 12a3. hidden preview screen so the ribbon states can be captured without a session
+          _ov2 = ROOT / 'app/src/main/java/com/aixo/assistant/ui'
+          if not _ov2.exists():
+              _ov2 = ROOT / 'app/src/main/java/io/airpilot/android/ui'
+          PREVIEW_SRC = '// SPDX-License-Identifier: Apache-2.0\n// Aixo: hidden preview screen for the ribbon indicator. Not in the launcher.\n\npackage com.aixo.assistant.ui\n\nimport android.app.Activity\nimport android.graphics.Color\nimport android.os.Bundle\nimport android.view.Gravity\nimport android.view.ViewGroup\nimport android.widget.LinearLayout\nimport android.widget.TextView\nimport com.aixo.assistant.overlay.AixoRibbonView\n\n/**\n * Shows the ribbon in one state, driven by the synthetic preview harness, so the\n * four states can be captured without a live session. Every screen it draws is\n * labelled "preview", never presented as a real session.\n */\nclass RibbonPreviewActivity : Activity() {\n\n    override fun onCreate(savedInstanceState: Bundle?) {\n        super.onCreate(savedInstanceState)\n        val d = resources.displayMetrics.density\n        val state = when (intent?.getStringExtra("state")) {\n            "rest" -> AixoRibbonView.REST\n            "thinking" -> AixoRibbonView.THINKING\n            "speaking" -> AixoRibbonView.SPEAKING\n            else -> AixoRibbonView.LISTENING\n        }\n        AixoRibbonView.previewState = state\n\n        val root = LinearLayout(this).apply {\n            orientation = LinearLayout.VERTICAL\n            gravity = Gravity.CENTER\n            setBackgroundColor(Color.parseColor("#F2F2F7"))\n            setPadding((24 * d).toInt(), (24 * d).toInt(), (24 * d).toInt(), (24 * d).toInt())\n        }\n        val label = TextView(this).apply {\n            textSize = 15f\n            setTextColor(Color.parseColor("#1D1D1F"))\n            gravity = Gravity.CENTER\n            text = "preview: " + when (state) {\n                AixoRibbonView.REST -> "rest"\n                AixoRibbonView.THINKING -> "thinking"\n                AixoRibbonView.SPEAKING -> "speaking"\n                else -> "listening"\n            }\n        }\n        val ribbon = AixoRibbonView(this).apply {\n            layoutParams = LinearLayout.LayoutParams((120 * d).toInt(), (40 * d).toInt())\n        }\n        val card = LinearLayout(this).apply {\n            orientation = LinearLayout.VERTICAL\n            gravity = Gravity.CENTER\n            setBackgroundColor(Color.WHITE)\n            setPadding((20 * d).toInt(), (24 * d).toInt(), (20 * d).toInt(), (24 * d).toInt())\n            addView(ribbon)\n            addView(label)\n            setOnClickListener { finish() }\n        }\n        root.addView(card, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (170 * d).toInt()))\n        setContentView(root)\n    }\n\n    override fun onDestroy() {\n        AixoRibbonView.previewState = -1\n        super.onDestroy()\n    }\n}\n'
+          if _ov2.exists():
+              _pf = _ov2 / 'RibbonPreviewActivity.kt'
+              if not _pf.exists() or _pf.read_text(encoding='utf-8') != PREVIEW_SRC:
+                  _pf.write_text(PREVIEW_SRC, encoding='utf-8')
+                  print("wrote RibbonPreviewActivity.kt")
+              _mf = ROOT / 'app/src/main/AndroidManifest.xml'
+              _m = _mf.read_text(encoding='utf-8')
+              if 'RibbonPreviewActivity' not in _m:
+                  _m = _m.replace('    </application>',
+                      '        <activity\n'
+                      '            android:name=".ui.RibbonPreviewActivity"\n'
+                      '            android:exported="true"\n'
+                      '            android:theme="@style/Theme.Aixo" />\n'
+                      '    </application>', 1)
+                  _mf.write_text(_m, encoding='utf-8')
+                  print("preview activity registered")
 
           # 12b. rename any resource file whose name still carries the upstream name
           for res_root in ['app/src/main/res', 'app/src/debug/res']:
@@ -640,6 +691,13 @@ jobs:
             adb shell am start -n com.aixo.assistant/com.aixo.assistant.ui.ProviderSettingsActivity || true
             sleep 6
             adb exec-out screencap -p > shots/03-providers.png
+            for st in rest listening thinking speaking; do
+              adb shell am start -n com.aixo.assistant/com.aixo.assistant.ui.RibbonPreviewActivity --es state $st || true
+              sleep 3
+              adb exec-out screencap -p > "shots/04-ribbon-$st.png"
+              adb shell input keyevent 4 || true
+              sleep 1
+            done
             ls -l shots
 
       - name: Publish screenshots
