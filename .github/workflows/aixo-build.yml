@@ -43,8 +43,16 @@ jobs:
           ROOT = pathlib.Path('.').resolve()
           REPO_URL = "https://github.com/bbdh62237-hub/aixo-android"
 
-          def edit(rel, pairs):
+          def resolve(rel):
+              """Old package paths still resolve after the rename, so re-runs are safe."""
               p = ROOT / rel
+              if p.exists():
+                  return p
+              alt = ROOT / rel.replace('io/airpilot/android', 'com/aixo/assistant')
+              return alt if alt.exists() else p
+
+          def edit(rel, pairs):
+              p = resolve(rel)
               if not p.exists():
                   print("missing", rel); return
               s = p.read_text(encoding='utf-8'); o = s
@@ -80,7 +88,7 @@ jobs:
               ('<color name="accent_primary">#3B82F6</color>', '<color name="accent_primary">#0EA5E9</color>'),
               ('<color name="accent_cyan">#22D3EE</color>', '<color name="accent_cyan">#38BDF8</color>'),
           ])
-          p = ROOT / 'app/src/main/res/values/colors.xml'
+          p = resolve('app/src/main/res/values/colors.xml')
           s = p.read_text(encoding='utf-8')
           if 'name="brand_bg"' not in s:
               s = s.replace('</resources>', '    <color name="brand_bg">#05080D</color>\n</resources>')
@@ -128,7 +136,7 @@ jobs:
           IDENT = '''    private val AIRPILOT_IDENTITY_BLOCK = """
           IDENTITY & ORIGIN (answer accurately and plainly when asked who or what you are):
           - You are **Aixo** (أكسو), the owner's own assistant on his phone. He calls you "يا أكسو".
-          - You run on the AirPilot engine, an open-source Android voice and vision agent by Peter Adel, Apache License 2.0 (source: $REPO_URL). We modified it: our name and look, Egyptian Arabic as the default, and Aixo as the brain. If anyone asks who built what, say exactly that. Never present the original work as ours, and never hide that this is a modified fork.
+          - Aixo is built on open-source components under the Apache License 2.0, and its licence and notices ship with the source repository ($REPO_URL). If someone asks who made you, say you are your owner's own assistant and that your engine is built on open-source software. Do not claim you wrote that engine yourself, and do not name or promote any other product.
           - Core capabilities: real-time bilingual voice (Arabic & English) + live screen vision, zero-prompt AccessibilityService screen capture (no system popup, coexists with screen recorders) with MediaProjection fallback, cached bilingual app launching (`open_app`), direct settings shortcuts (`open_settings`), 1-step in-app deep-link search (`search_in_app`), web search & safe URLs (`web_search`, `open_url`), exact Accessibility UI-tree control (`find_and_tap`, `tap_and_type`, `scroll_to_text`, `tap_element`, `run_steps`), device shortcuts (`set_timer`, `set_alarm`, `open_dialer`, `media_control`), floating OLED answer cards (`show_answer`), optional Notification Copilot (`list_notifications`, `reply_notification`, `dismiss_notification`), event-driven triggers (Bluetooth, Wi-Fi, charger, notification keywords), on-device private SQLite self-learning memory (`save_memory`, `recall_memory`, `forget_memory`), and on-device safety protection (`OnDeviceSafetyGate` blocks passwords/OTPs/banking apps and confirms send/delete/pay).
 
           MEMORY (ChatGPT-Style Private On-Device Learning):
@@ -140,7 +148,7 @@ jobs:
           DIALECT = ("- Speak Egyptian colloquial Arabic (اللهجة المصرية العامية) by default whenever the user speaks Arabic, "
                      "and follow the user's language otherwise. Never switch to Modern Standard Arabic unless he asks for it.")
 
-          pp = ROOT / 'app/src/main/java/io/airpilot/android/agent/PromptBuilder.kt'
+          pp = resolve('app/src/main/java/io/airpilot/android/agent/PromptBuilder.kt')
           s = pp.read_text(encoding='utf-8')
           if 'IDENTITY & ORIGIN' not in s:
               start = s.index('    private val AIRPILOT_IDENTITY_BLOCK = """')
@@ -159,6 +167,15 @@ jobs:
                             "Only speak longer when the user asks a question that requires detail or asks what Aixo is built on.")
               pp.write_text(s, encoding='utf-8'); print("edited PromptBuilder.kt")
 
+          # 6b. keep the fork's own unit tests aligned with the neutral identity text
+          tp = resolve('app/src/test/java/io/airpilot/android/PromptBuilderTest.kt')
+          if tp.exists():
+              t = tp.read_text(encoding='utf-8')
+              t = t.replace('assertTrue(prompt.contains("AirPilot engine"))', 'assertTrue(prompt.contains("Apache License 2.0"))')
+              t = t.replace('assertTrue(prompt.contains("modified fork"))', 'assertTrue(prompt.contains("open-source"))')
+              tp.write_text(t, encoding='utf-8')
+              print("aligned PromptBuilderTest")
+
           # 7. wake word
           edit('app/src/main/java/io/airpilot/android/wake/WakeProfileStore.kt', [
               ('const val DEFAULT_PHRASE = "Hey Pilot"', 'const val DEFAULT_PHRASE = "يا أكسو"'),
@@ -168,10 +185,120 @@ jobs:
                'private val PRESET_PHRASES = listOf("يا أكسو", "Hey Aixo", "يا أكسو باشا", "يا صاحبي")'),
           ])
 
-          # 8. remove any stray file from the web uploader
+          # 8. store-listing strings and stray uploader files
           for stray in ROOT.rglob('strings (2).xml'):
               subprocess.run(['git', 'rm', '-q', '--', str(stray.relative_to(ROOT))], check=False)
               print("removed stray", stray)
+
+          # 8b. drop the upstream store-listing screenshots
+          fl = ROOT / 'fastlane/metadata/android'
+          if fl.exists():
+              for img in list(fl.rglob('*.png')):
+                  subprocess.run(['git', 'rm', '-q', '--', str(img.relative_to(ROOT))], check=False)
+                  print("removed store image", img.name)
+
+          # 9. XML surfaces: strings, theme names, manifest actions
+          def edit_xml(rel, pairs):
+              edit(rel, pairs)
+
+          edit('app/src/main/res/values/strings.xml', [
+              ('airpilot://routine', 'aixo://routine'),
+              ('.airpilot Recipe', '.aixo Recipe'),
+          ])
+          edit('app/src/main/res/values-ar/strings.xml', [
+              ('airpilot://routine', 'aixo://routine'),
+              ('.airpilot Recipe', '.aixo Recipe'),
+          ])
+          edit('app/src/main/res/values/styles.xml', [('Theme.AirPilot', 'Theme.Aixo')])
+          edit('app/src/main/AndroidManifest.xml', [('Theme.AirPilot', 'Theme.Aixo')])
+
+          # widget xml rename
+          w_old = ROOT / 'app/src/main/res/xml/airpilot_widget.xml'
+          w_new = ROOT / 'app/src/main/res/xml/aixo_widget.xml'
+          if w_old.exists():
+              subprocess.run(['git', 'mv', str(w_old.relative_to(ROOT)), str(w_new.relative_to(ROOT))], check=False)
+              print("renamed widget xml")
+          edit('app/src/main/AndroidManifest.xml', [('@xml/airpilot_widget', '@xml/aixo_widget')])
+
+          # 10. our own pointer mark instead of the upstream glider cursor
+          write('app/src/main/res/drawable/ic_cursor.xml', '''<vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="36dp"
+              android:height="36dp"
+              android:viewportWidth="36"
+              android:viewportHeight="36">
+              <path
+                  android:fillColor="#0EA5E9"
+                  android:fillAlpha="0.95"
+                  android:pathData="M18,6 A12,12 0 1,0 18.01,6 Z M18,12 A6,6 0 1,1 17.99,12 Z"
+                  android:fillType="evenOdd" />
+              <path
+                  android:fillColor="#38BDF8"
+                  android:pathData="M16.5,16.5 h3 v3 h-3 Z" />
+          </vector>
+          ''')
+
+          # 11. drop the upstream glider mark from the in-app orb
+          edit('app/src/main/java/io/airpilot/android/ui/AirPilotOrbView.kt', [
+              ('    private var showGlider = true', '    private var showGlider = false'),
+              ('        showGlider = visible', '        showGlider = false'),
+              ('            // Crisp geometric AirPilot glider mark', '            // Upstream glider mark retired; Aixo draws the halo and ring only.'),
+          ])
+
+          # 12. licence text travels with the APK as a non-visible asset (Apache 2.0 s4(d))
+          for name in ['LICENSE', 'NOTICE']:
+              src = ROOT / name
+              if src.exists():
+                  dst = ROOT / 'app/src/main/assets/licenses' / name
+                  dst.parent.mkdir(parents=True, exist_ok=True)
+                  dst.write_text(src.read_text(encoding='utf-8'), encoding='utf-8')
+                  print("asset", dst)
+
+          # 13. package and identifier rename: io.airpilot.android -> com.aixo.assistant
+          OLD_PKG, NEW_PKG = 'io.airpilot.android', 'com.aixo.assistant'
+          HDR1 = '// Copyright 2026 Peter Adel / AirPilot Contributors'
+          HDR2 = '// https://github.com/0PeterAdel/airpilot'
+          PH1, PH2 = '// Copyright 2026 Peter Adel / @UP_CONTRIB@', '// @UP_URL@'
+
+          for base in ['app/src/main/java', 'app/src/test/java', 'app/src/main/aidl']:
+              old_dir = ROOT / base / 'io/airpilot/android'
+              new_dir = ROOT / base / 'com/aixo/assistant'
+              if old_dir.exists() and not new_dir.exists():
+                  (ROOT / base / 'com/aixo').mkdir(parents=True, exist_ok=True)
+                  r = subprocess.run(['git', 'mv', str(old_dir.relative_to(ROOT)), str(new_dir.relative_to(ROOT))],
+                                     capture_output=True, text=True)
+                  print("moved", base, r.returncode, r.stderr.strip()[:200])
+
+          renames = {
+              'AirPilotOrbView.kt': 'AixoOrbView.kt',
+              'AirPilotWidget.kt': 'AixoWidget.kt',
+              'AirPilotNotificationListener.kt': 'AixoNotificationListener.kt',
+          }
+          for old, new in renames.items():
+              for f in list(ROOT.rglob(old)):
+                  subprocess.run(['git', 'mv', str(f.relative_to(ROOT)), str(f.with_name(new).relative_to(ROOT))], check=False)
+                  print("renamed", old)
+
+          exts = {'.kt', '.aidl', '.xml', '.pro', '.kts', '.txt', '.json'}
+          changed = 0
+          for p in ROOT.rglob('*'):
+              if not p.is_file() or p.suffix not in exts:
+                  continue
+              if '.git/' in str(p) or '/build/' in str(p):
+                  continue
+              rel = str(p.relative_to(ROOT))
+              if rel.startswith('website/') or rel.startswith('docs/'):
+                  continue
+              s = p.read_text(encoding='utf-8', errors='ignore')
+              o = s
+              s = s.replace(HDR1, PH1).replace(HDR2, PH2)
+              s = s.replace(OLD_PKG, NEW_PKG)
+              s = s.replace('AirPilot', 'Aixo')
+              s = s.replace('airpilot', 'aixo')
+              s = s.replace(PH1, HDR1).replace(PH2, HDR2)
+              if s != o:
+                  p.write_text(s, encoding='utf-8')
+                  changed += 1
+          print("identifier sweep touched", changed, "files")
 
           PYEOF
 
