@@ -531,6 +531,7 @@ class AgentOrchestrator(
 
 
 
+
         // Resolve FindAndTap element before safety evaluation so risky labels still require user confirmation.
         val matchedFindElement = if (action is AgentAction.FindAndTap) {
             val fresh = if (latestElements.isEmpty()) refreshUiElements() else latestElements
