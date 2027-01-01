@@ -1,0 +1,193 @@
+Fetching distribution.
+Downloading https://services.gradle.org/distributions/gradle-9.9.4-bin.zip
+............10%.............20%.............30%.............40%.............50%.............60%.............70%.............80%............90%.............100%
+
+Welcome to Gradle 9.9.4!
+
+Here are the highlights of this release:
+ - Performance improvements for Kotlin DSL compilation
+ - Test filtering for non-method JUnit Platform tests
+ - Wrapper settings preserved on upgrade
+ - Predefined groups in the Problems API
+
+For more details see https://docs.gradle.org/9.9.4/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.4/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:compileDebugAidl
+> Task :app:processDebugNavigationResources
+> Task :app:javaPreCompileDebug
+> Task :app:mapDebugSourceSetPaths
+> Task :app:parseDebugLocalResources
+> Task :app:checkDebugAarMetadata
+> Task :app:compileDebugNavigationResources
+> Task :app:generateDebugRFile
+> Task :app:mergeDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:mergeDebugAssets
+> Task :app:processDebugManifestForPackage
+> Task :app:processDebugResources
+> Task :app:mergeDebugUnitTestManifest
+> Task :app:packageDebugUnitTestForUnitTest
+> Task :app:processDebugUnitTestManifest
+> Task :app:generateDebugUnitTestConfig
+> Task :app:compileDebugKotlin
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/accessibility/ShizukuRebinder.kt:133:25 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/agent/AgentOrchestrator.kt:103:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/agent/AgentOrchestrator.kt:309:67 Unnecessary non-null assertion (!!) on a non-null receiver of type 'VisionProvider'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/agent/AgentOrchestrator.kt:412:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/agent/AppLauncher.kt:257:15 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/agent/AppLauncher.kt:291:55 Unnecessary safe call on a receiver of non-null type 'CharSequence'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/capture/AccessibilityScreenCapturer.kt:269:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/capture/AccessibilityScreenCapturer.kt:270:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/capture/AccessibilityScreenCapturer.kt:271:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/capture/AudioStreamer.kt:153:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/capture/AudioStreamer.kt:165:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/capture/AudioStreamer.kt:166:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/capture/AudioStreamer.kt:170:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/capture/ScreenCapturer.kt:378:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/capture/ScreenCapturer.kt:379:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/capture/ScreenCapturer.kt:380:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/copilot/CopilotScreenReader.kt:198:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/memory/MemoryDatabase.kt:97:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/notifications/AixoNotificationListener.kt:47:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/overlay/AnswerCardView.kt:450:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/overlay/ConfirmOverlay.kt:146:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/overlay/OverlayManager.kt:120:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/overlay/OverlayManager.kt:173:21 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/overlay/OverlayManager.kt:192:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/overlay/OverlayManager.kt:279:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/overlay/OverlayManager.kt:282:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/overlay/OverlayManager.kt:285:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/providers/GeminiLiveTransport.kt:427:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/providers/NetworkQualityMonitor.kt:41:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/providers/OpenRouterOAuth.kt:81:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/providers/OpenRouterOAuth.kt:141:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/routines/DemonstrationReplayer.kt:143:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/routines/DemonstrationReplayer.kt:144:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/routines/RoutineExecutor.kt:107:21 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/routines/RoutineExecutor.kt:114:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/routines/RoutineExecutor.kt:116:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/routines/RoutineRecorder.kt:218:25 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/routines/RoutineRecorder.kt:231:13 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/routines/RoutineRecorder.kt:270:34 Unnecessary safe call on a receiver of non-null type '(Mutable)List<CharSequence!>'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/routines/RoutineRecorder.kt:328:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/routines/RoutineRecorder.kt:341:34 Unnecessary safe call on a receiver of non-null type '(Mutable)List<CharSequence!>'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/routines/RoutineRecorder.kt:375:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/routines/RoutineRecorder.kt:395:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/service/AgentForegroundService.kt:148:42 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/service/AgentForegroundService.kt:337:37 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/service/AgentForegroundService.kt:339:34 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/service/AgentForegroundService.kt:340:37 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/service/AgentForegroundService.kt:366:21 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/service/AgentForegroundService.kt:661:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/service/AgentForegroundService.kt:666:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/service/AgentForegroundService.kt:668:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/service/AgentForegroundService.kt:672:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/service/AgentForegroundService.kt:697:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/service/BootAndPackageReceiver.kt:28:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/service/BootAndPackageReceiver.kt:29:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/service/BootAndPackageReceiver.kt:32:21 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/service/ControlAccessibilityService.kt:62:51 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/service/ControlAccessibilityService.kt:123:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/service/ControlAccessibilityService.kt:124:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/service/ControlAccessibilityService.kt:131:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/service/ControlAccessibilityService.kt:222:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/service/KeepAliveService.kt:56:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/service/KeepAliveService.kt:66:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/service/KeepAliveService.kt:84:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/service/KeepAliveService.kt:97:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/service/KeepAliveService.kt:139:17 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/service/KeepAliveService.kt:148:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/service/KeepAliveService.kt:159:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/triggers/SystemEventMonitor.kt:55:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/triggers/SystemEventMonitor.kt:75:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/triggers/SystemEventMonitor.kt:88:19 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/triggers/SystemEventMonitor.kt:92:26 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/DarkSheets.kt:55:57 'static field SOFT_INPUT_ADJUST_RESIZE: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/MainActivity.kt:231:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/MainActivity.kt:331:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/MainActivity.kt:355:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/MainActivity.kt:932:30 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/MainActivity.kt:958:29 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/MainActivity.kt:1149:21 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/MandatoryUpdateDialog.kt:264:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/MandatoryUpdateDialog.kt:379:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/ProviderSettingsActivity.kt:462:38 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/ProviderSettingsActivity.kt:942:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/RoutinesActivity.kt:338:17 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/RoutinesActivity.kt:620:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/RoutinesActivity.kt:632:74 'static field SOFT_INPUT_ADJUST_RESIZE: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/RoutinesActivity.kt:805:74 'static field SOFT_INPUT_ADJUST_RESIZE: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/ScheduledTasksActivity.kt:687:61 'static field SOFT_INPUT_ADJUST_RESIZE: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/ScheduledTasksActivity.kt:952:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/ScheduledTasksActivity.kt:1293:61 'static field SOFT_INPUT_ADJUST_RESIZE: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/SpotlightCopilotActivity.kt:303:21 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/SpotlightCopilotActivity.kt:500:69 'static field SHOW_IMPLICIT: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/SpotlightCopilotActivity.kt:626:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/SpotlightCopilotActivity.kt:949:76 'constructor(p0: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/SpotlightCopilotActivity.kt:950:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/SpotlightCopilotActivity.kt:959:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/SpotlightCopilotActivity.kt:991:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/WakeWordSetupActivity.kt:953:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/WakeWordSetupActivity.kt:954:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/WakeWordSetupActivity.kt:955:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/WakeWordSetupActivity.kt:977:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/WakeWordSetupActivity.kt:1032:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/WakeWordSetupActivity.kt:1033:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/WakeWordSetupActivity.kt:1053:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/ui/WakeWordSetupActivity.kt:1073:18 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/update/AppUpdateManager.kt:117:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/update/AppUpdateManager.kt:129:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/wake/SileroVadEngine.kt:100:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/wake/SileroVadEngine.kt:101:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/wake/SpeechEmbeddingEngine.kt:136:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/wake/SpeechEmbeddingEngine.kt:137:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/wake/WakeChimePlayer.kt:41:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/wake/WakeModelManager.kt:83:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/wake/WakeProfileStore.kt:76:13 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/wake/WakeProfileStore.kt:167:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/wake/WakeWordService.kt:88:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/wake/WakeWordService.kt:219:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/wake/WakeWordService.kt:220:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/wake/WakeWordService.kt:307:29 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/wake/WakeWordService.kt:324:29 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/wake/WakeWordService.kt:333:40 Unnecessary non-null assertion (!!) on a non-null receiver of type 'AudioRecord'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/wake/WakeWordService.kt:403:49 Unnecessary safe call on a receiver of non-null type 'AudioRecord'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/wake/WakeWordService.kt:404:45 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/wake/WakeWordService.kt:423:27 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/wake/WakeWordService.kt:444:18 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/wake/WakeWordService.kt:457:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/aixo-android/aixo-android/app/src/main/java/com/aixo/assistant/wake/WakeWordService.kt:466:13 Unused return value of 'runCatching'.
+
+> Task :app:compileDebugJavaWithJavac
+> Task :app:processDebugJavaRes
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:compileDebugUnitTestKotlin
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+> Task :app:testDebugUnitTest
+
+[Incubating] Problems report is available at: file:///home/runner/work/aixo-android/aixo-android/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.4/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 30s
+31 actionable tasks: 31 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html
+gradle_exit=0
