@@ -167,6 +167,21 @@ jobs:
                             "Only speak longer when the user asks a question that requires detail or asks what Aixo is built on.")
               pp.write_text(s, encoding='utf-8'); print("edited PromptBuilder.kt")
 
+          # 6a. neutral identity: no upstream product name or author in what the app says
+          _pp = resolve('app/src/main/java/io/airpilot/android/agent/PromptBuilder.kt')
+          if _pp.exists():
+              _s = _pp.read_text(encoding='utf-8')
+              _old = [l for l in _s.splitlines() if l.startswith('- You run on the ') or l.startswith('- Aixo is built on open-source')]
+              _new = ("- Aixo is built on open-source components under the Apache License 2.0, and its licence and notices "
+                      "ship with the source repository ($REPO_URL). If someone asks who made you, say you are your owner's own "
+                      "assistant, developed by عبده, and that your engine is built on open-source software. Do not claim you "
+                      "wrote that engine yourself, and do not name or promote any other product.")
+              if _old:
+                  for l in _old:
+                      _s = _s.replace(l, _new)
+                  _pp.write_text(_s, encoding='utf-8')
+                  print("identity neutralised")
+
           # 6b. keep the fork's own unit tests aligned with the neutral identity text
           tp = resolve('app/src/test/java/io/airpilot/android/PromptBuilderTest.kt')
           if tp.exists():
@@ -252,6 +267,72 @@ jobs:
                   dst.parent.mkdir(parents=True, exist_ok=True)
                   dst.write_text(src.read_text(encoding='utf-8'), encoding='utf-8')
                   print("asset", dst)
+
+          # 12a. developer name and iOS design tokens
+          import re as _re2
+          for _rel, _line in [('app/src/main/res/values/strings.xml', '<string name="home_credit">Aixo · developed by عبده</string>'),
+                              ('app/src/main/res/values-ar/strings.xml', '<string name="home_credit">أكسو · تطوير عبده</string>')]:
+              _p = resolve(_rel)
+              if _p.exists():
+                  _t = _p.read_text(encoding='utf-8')
+                  _t2 = _re2.sub(r'<string name="home_credit">[^<]*</string>', _line, _t)
+                  if _t2 != _t:
+                      _p.write_text(_t2, encoding='utf-8')
+                      print("credit line set in", _rel)
+
+          _uikit = resolve('app/src/main/java/io/airpilot/android/ui/UiKit.kt')
+          if _uikit.exists():
+              _u = _uikit.read_text(encoding='utf-8')
+              _tokens = {
+                  'BG': '0xfff2f2f7', 'SURFACE': '0xffffffff', 'SURFACE_ALT': '0xfff2f2f7',
+                  'BORDER': '0xffc6c6c8', 'ACCENT': '0xff007aff', 'CYAN': '0xff5ac8fa',
+                  'GREEN': '0xff34c759', 'AMBER': '0xffff9500', 'DANGER': '0xffff3b30',
+                  'TEXT': '0xff000000', 'MUTED': '0xff8e8e93',
+                  'CTA_FILL': '0xff007aff', 'CTA_INK': '0xffffffff',
+              }
+              import re as _re
+              for name, val in _tokens.items():
+                  _u = _re.sub(r'const val %s = 0x[0-9a-fA-F]{8}\.toInt\(\)' % name,
+                               'const val %s = %s.toInt()' % (name, val), _u)
+              _u = _u.replace(' * Aixo v2 OLED design tokens and reusable tactile UI primitives.\n * Pure #000000 canvas, #111318 surfaces, crisp single borders, high-contrast pills,\n * and consistent edge-to-edge WindowInsets handling on Android 15/16.',
+                              ' * Aixo design tokens: an iOS-style light system. Grouped #F2F2F7 background,\n * white inset cards, hairline separators, one restrained iOS-blue accent, and\n * consistent edge-to-edge WindowInsets handling.')
+              _u = _u.replace('fun card(ctx: Context, radiusDp: Int = 16)', 'fun card(ctx: Context, radiusDp: Int = 12)')
+              _u = _u.replace('fun roundedBg(ctx: Context, fill: Int, radiusDp: Int = 14', 'fun roundedBg(ctx: Context, fill: Int, radiusDp: Int = 10')
+              _uikit.write_text(_u, encoding='utf-8')
+              print("UiKit retuned to iOS tokens")
+
+          edit('app/src/main/res/values/colors.xml', [
+              ('<color name="bg_primary">#000000</color>', '<color name="bg_primary">#F2F2F7</color>'),
+              ('<color name="bg_surface">#111318</color>', '<color name="bg_surface">#FFFFFF</color>'),
+              ('<color name="bg_surface_alt">#181C24</color>', '<color name="bg_surface_alt">#F2F2F7</color>'),
+              ('<color name="border_subtle">#232836</color>', '<color name="border_subtle">#C6C6C8</color>'),
+              ('<color name="accent_primary">#0EA5E9</color>', '<color name="accent_primary">#007AFF</color>'),
+              ('<color name="accent_cyan">#38BDF8</color>', '<color name="accent_cyan">#5AC8FA</color>'),
+              ('<color name="cta_fill">#FFFFFF</color>', '<color name="cta_fill">#007AFF</color>'),
+              ('<color name="cta_ink">#0A0D12</color>', '<color name="cta_ink">#FFFFFF</color>'),
+              ('<color name="status_ok">#22C55E</color>', '<color name="status_ok">#34C759</color>'),
+              ('<color name="status_warn">#F59E0B</color>', '<color name="status_warn">#FF9500</color>'),
+              ('<color name="status_stop">#EF4444</color>', '<color name="status_stop">#FF3B30</color>'),
+              ('<color name="text_primary">#F4F6FA</color>', '<color name="text_primary">#000000</color>'),
+              ('<color name="text_secondary">#A1A8B3</color>', '<color name="text_secondary">#8E8E93</color>'),
+              ('<color name="brand_bg">#05080D</color>', '<color name="brand_bg">#F2F2F7</color>'),
+          ])
+          edit('app/src/main/res/values/styles.xml', [
+              ('<item name="android:windowLightStatusBar">false</item>', '<item name="android:windowLightStatusBar">true</item>'),
+              ('<item name="android:windowLightNavigationBar">false</item>', '<item name="android:windowLightNavigationBar">true</item>'),
+          ])
+
+          # 12b. rename any resource file whose name still carries the upstream name
+          for res_root in ['app/src/main/res', 'app/src/debug/res']:
+              base = ROOT / res_root
+              if not base.exists():
+                  continue
+              for f in list(base.rglob('*airpilot*')):
+                  if not f.is_file():
+                      continue
+                  tgt = f.with_name(f.name.replace('airpilot', 'aixo').replace('AirPilot', 'Aixo'))
+                  subprocess.run(['git', 'mv', str(f.relative_to(ROOT)), str(tgt.relative_to(ROOT))], check=False)
+                  print("renamed resource", f.name, "->", tgt.name)
 
           # 13. package and identifier rename: io.airpilot.android -> com.aixo.assistant
           OLD_PKG, NEW_PKG = 'io.airpilot.android', 'com.aixo.assistant'
@@ -373,5 +454,66 @@ jobs:
         with:
           name: aixo-apk
           path: dist/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  screenshots:
+    name: Screenshots on an emulator
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Download the APK we just built
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p apk shots
+          gh release download "aixo-${GITHUB_RUN_NUMBER}" -p '*.apk' -D apk || true
+          ls -l apk
+
+      - name: Boot an emulator and capture the main screens
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install -r apk/*.apk || true
+            adb shell pm list packages | grep -i aixo || true
+            adb shell am start -n com.aixo.assistant/com.aixo.assistant.ui.MainActivity || true
+            sleep 15
+            adb exec-out screencap -p > shots/01-home.png
+            adb shell input tap 540 1900 || true
+            sleep 4
+            adb exec-out screencap -p > shots/02-menu.png
+            adb shell input keyevent 4 || true
+            sleep 2
+            adb shell am start -n com.aixo.assistant/com.aixo.assistant.ui.ProviderSettingsActivity || true
+            sleep 6
+            adb exec-out screencap -p > shots/03-providers.png
+            ls -l shots
+
+      - name: Publish screenshots
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "aixo-${GITHUB_RUN_NUMBER}" shots/*.png --clobber || true
+
+      - name: Upload screenshots artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aixo-screens
+          path: shots/
           if-no-files-found: ignore
           retention-days: 30
