@@ -1,0 +1,83 @@
+# Captures the ribbon states from the last published APK on an emulator and
+# commits the PNGs to the `shots` branch, so they can be read without a token.
+name: Aixo shots
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    name: Capture on an emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download the newest APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p apk shots
+          TAG=$(gh release list --repo "${{ github.repository }}" --limit 30 --json tagName --jq '[.[] | select(.tagName | startswith("aixo-")) | .tagName] | first')
+          echo "tag=$TAG" | tee -a shots/report.txt
+          gh release download "$TAG" --repo "${{ github.repository }}" -p '*.apk' -D apk || true
+          ls -l apk | tee -a shots/report.txt
+
+      - name: Capture the screens
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set +e
+            R=shots/report.txt
+            {
+              echo "== adb install"
+              adb install -r apk/*.apk
+              echo "install_exit=$?"
+              echo "== packages"
+              adb shell pm list packages | grep -i aixo
+              echo "== launch home"
+              adb shell am start -n com.aixo.assistant/com.aixo.assistant.ui.MainActivity
+              echo "home_exit=$?"
+            } >> $R 2>&1
+            sleep 12
+            adb exec-out screencap -p > shots/01-home.png
+            echo "cap_home=$?" >> $R
+            for st in rest listening thinking speaking; do
+              adb shell am start -n com.aixo.assistant/com.aixo.assistant.ui.RibbonPreviewActivity --es state "$st" >> $R 2>&1
+              echo "start_$st=$?" >> $R
+              sleep 4
+              adb exec-out screencap -p > "shots/04-ribbon-$st.png"
+              echo "cap_$st=$?" >> $R
+              adb shell input keyevent 4 >> $R 2>&1
+              sleep 1
+            done
+            ls -l shots >> $R
+            cat $R
+
+      - name: Publish the screens to the shots branch
+        if: always()
+        run: |
+          mkdir -p preview
+          cp shots/*.png preview/ 2>/dev/null || true
+          cp shots/report.txt preview/report.txt 2>/dev/null || true
+          git config user.name "aixo-shots"
+          git config user.email "aixo-shots@users.noreply.github.com"
+          git checkout -B shots
+          git add -f preview
+          git commit -m "screens from run ${GITHUB_RUN_NUMBER}" || echo "nothing to commit"
+          git push -f origin shots
