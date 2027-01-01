@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "io.airpilot.android"
+    namespace = "com.aixo.assistant"
     compileSdk = 37
 
     dependenciesInfo {

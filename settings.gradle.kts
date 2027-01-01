@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "AirPilot"
+rootProject.name = "Aixo"
 include(":app")

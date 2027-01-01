@@ -46,7 +46,7 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
-        android:theme="@style/Theme.AirPilot">
+        android:theme="@style/Theme.Aixo">
 
         <activity
             android:name=".ui.MainActivity"
@@ -60,8 +60,8 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="airpilot" android:host="oauth" />
-                <data android:scheme="airpilot" android:host="routine" />
+                <data android:scheme="aixo" android:host="oauth" />
+                <data android:scheme="aixo" android:host="routine" />
             </intent-filter>
         </activity>
 
@@ -98,7 +98,7 @@
             android:taskAffinity=""
             android:launchMode="singleInstance"
             android:label="@string/copilot_title"
-            android:theme="@style/Theme.AirPilot.Transparent"
+            android:theme="@style/Theme.Aixo.Transparent"
             android:windowSoftInputMode="adjustResize|stateHidden" />
 
         <activity
@@ -106,7 +106,7 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:noHistory="true"
-            android:theme="@style/Theme.AirPilot.Transparent" />
+            android:theme="@style/Theme.Aixo.Transparent" />
 
         <activity
             android:name=".ui.AssistLaunchActivity"
@@ -114,7 +114,7 @@
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:label="@string/app_name"
-            android:theme="@style/Theme.AirPilot.Transparent">
+            android:theme="@style/Theme.Aixo.Transparent">
             <intent-filter>
                 <action android:name="android.intent.action.ASSIST" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -122,7 +122,7 @@
         </activity>
 
         <receiver
-            android:name=".widget.AirPilotWidget"
+            android:name=".widget.AixoWidget"
             android:exported="false"
             android:label="@string/widget_name">
             <intent-filter>
@@ -130,7 +130,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/airpilot_widget" />
+                android:resource="@xml/aixo_widget" />
         </receiver>
 
         <service
@@ -165,7 +165,7 @@
             android:foregroundServiceType="mediaProjection|microphone|specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Runs active user-initiated AirPilot vision control sessions using Accessibility screen capture." />
+                android:value="Runs active user-initiated Aixo vision control sessions using Accessibility screen capture." />
         </service>
 
         <service
@@ -175,7 +175,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Keeps AirPilot Accessibility Controls alive across OEM task cleaners when Always-Ready Standby is enabled." />
+                android:value="Keeps Aixo Accessibility Controls alive across OEM task cleaners when Always-Ready Standby is enabled." />
         </service>
 
         <service
@@ -203,10 +203,10 @@
             android:name=".scheduler.TaskAlarmReceiver"
             android:exported="false">
             <intent-filter>
-                <action android:name="io.airpilot.android.ACTION_FIRE_TASK" />
-                <action android:name="io.airpilot.android.ACTION_RUN_SCHEDULED_NOW" />
-                <action android:name="io.airpilot.android.ACTION_SNOOZE_TASK_15M" />
-                <action android:name="io.airpilot.android.ACTION_SKIP_TASK" />
+                <action android:name="com.aixo.assistant.ACTION_FIRE_TASK" />
+                <action android:name="com.aixo.assistant.ACTION_RUN_SCHEDULED_NOW" />
+                <action android:name="com.aixo.assistant.ACTION_SNOOZE_TASK_15M" />
+                <action android:name="com.aixo.assistant.ACTION_SKIP_TASK" />
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
@@ -226,7 +226,7 @@
         </service>
 
         <service
-            android:name=".notifications.AirPilotNotificationListener"
+            android:name=".notifications.AixoNotificationListener"
             android:exported="true"
             android:label="@string/notif_listener_label"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">

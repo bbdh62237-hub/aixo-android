@@ -1,6 +1,6 @@
 -keepattributes Signature,InnerClasses,EnclosingMethod
--keep class io.airpilot.android.service.** { *; }
--keep class io.airpilot.android.widget.** { *; }
+-keep class com.aixo.assistant.service.** { *; }
+-keep class com.aixo.assistant.widget.** { *; }
 -dontwarn okio.**
 -dontwarn javax.annotation.**
 -keep class androidx.core.content.FileProvider { *; }
@@ -8,8 +8,8 @@
 -keep interface rikka.shizuku.** { *; }
 -keep class * extends android.os.Binder { *; }
 -keep class * implements android.os.IInterface { *; }
--keep class io.airpilot.android.accessibility.IShizukuRebinder** { *; }
--keep class io.airpilot.android.accessibility.ShizukuRebinderUserService {
+-keep class com.aixo.assistant.accessibility.IShizukuRebinder** { *; }
+-keep class com.aixo.assistant.accessibility.ShizukuRebinderUserService {
     <init>();
     <init>(android.content.Context);
     *;
