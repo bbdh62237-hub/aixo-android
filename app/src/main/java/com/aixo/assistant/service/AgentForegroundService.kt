@@ -455,6 +455,11 @@ class AgentForegroundService : Service() {
             val thinking = VisionProviderFactory.createThinking(config)
             val result = try {
                 brain.runSmartVisionTask(task, provider, thinking)
+            } catch (t: Throwable) {
+                // Aixo: a run that dies mid-task stops cleanly, says what it was doing,
+                // and leaves the screen exactly where the last action left it.
+                Log.e("Aixo", "Run failed mid-task", t)
+                "وقفت وأنا بعمل المهمة: " + (t.message ?: t.javaClass.simpleName)
             } finally {
                 main.post { ov.setCursorBusy(false) }
             }
@@ -654,7 +659,7 @@ class AgentForegroundService : Service() {
             receiverRegistered = false
         }
         ax.clearBinding()
-        val shownPill = if (reason != null && timedOut) overlay?.showEndPill(reason) == true else false
+        val shownPill = if (reason != null) overlay?.showEndPill(reason) == true else false
         if (!shownPill) overlay?.close()
         overlay = null
         VoiceLevels.reset()
