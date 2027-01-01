@@ -565,7 +565,12 @@ jobs:
               echo '```'
             } > "$RUNNER_TEMP/issue.md"
           fi
-          gh issue create --title "Build failed: run ${GITHUB_RUN_NUMBER}" --body-file "$RUNNER_TEMP/issue.md" || true
+          TAG="errors-${GITHUB_RUN_NUMBER}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" "$RUNNER_TEMP/issue.md" --title "Build errors ${GITHUB_RUN_NUMBER}" --notes "Gradle error lines from the failed build." || true
+          else
+            gh release upload "$TAG" "$RUNNER_TEMP/issue.md" --clobber || true
+          fi
 
       - name: Publish APK release
         env:
