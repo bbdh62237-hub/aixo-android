@@ -1,16 +1,16 @@
 <resources>
-    <color name="bg_primary">#000000</color>
-    <color name="bg_surface">#111318</color>
-    <color name="bg_surface_alt">#181C24</color>
-    <color name="border_subtle">#232836</color>
-    <color name="accent_primary">#0EA5E9</color>
-    <color name="accent_cyan">#38BDF8</color>
-    <color name="cta_fill">#FFFFFF</color>
-    <color name="cta_ink">#0A0D12</color>
-    <color name="status_ok">#22C55E</color>
-    <color name="status_warn">#F59E0B</color>
-    <color name="status_stop">#EF4444</color>
-    <color name="text_primary">#F4F6FA</color>
-    <color name="text_secondary">#A1A8B3</color>
-    <color name="brand_bg">#05080D</color>
+    <color name="bg_primary">#F2F2F7</color>
+    <color name="bg_surface">#FFFFFF</color>
+    <color name="bg_surface_alt">#F2F2F7</color>
+    <color name="border_subtle">#C6C6C8</color>
+    <color name="accent_primary">#007AFF</color>
+    <color name="accent_cyan">#5AC8FA</color>
+    <color name="cta_fill">#007AFF</color>
+    <color name="cta_ink">#FFFFFF</color>
+    <color name="status_ok">#34C759</color>
+    <color name="status_warn">#FF9500</color>
+    <color name="status_stop">#FF3B30</color>
+    <color name="text_primary">#000000</color>
+    <color name="text_secondary">#8E8E93</color>
+    <color name="brand_bg">#F2F2F7</color>
 </resources>

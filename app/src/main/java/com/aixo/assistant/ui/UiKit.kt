@@ -26,24 +26,24 @@ import com.aixo.assistant.R
 import kotlin.math.roundToInt
 
 /**
- * Aixo v2 OLED design tokens and reusable tactile UI primitives.
- * Pure #000000 canvas, #111318 surfaces, crisp single borders, high-contrast pills,
- * and consistent edge-to-edge WindowInsets handling on Android 15/16.
+ * Aixo design tokens: an iOS-style light system. Grouped #F2F2F7 background,
+ * white inset cards, hairline separators, one restrained iOS-blue accent, and
+ * consistent edge-to-edge WindowInsets handling.
  */
 internal object UiKit {
-    const val BG = 0xff000000.toInt()
-    const val SURFACE = 0xff111318.toInt()
-    const val SURFACE_ALT = 0xff181c24.toInt()
-    const val BORDER = 0xff232836.toInt()
-    const val ACCENT = 0xff3b82f6.toInt()
-    const val CYAN = 0xff22d3ee.toInt()
-    const val GREEN = 0xff22c55e.toInt()
-    const val AMBER = 0xfff59e0b.toInt()
-    const val DANGER = 0xffef4444.toInt()
-    const val TEXT = 0xfff4f6fa.toInt()
-    const val MUTED = 0xffa1a8b3.toInt()
-    const val CTA_FILL = 0xffffffff.toInt()
-    const val CTA_INK = 0xff0a0d12.toInt()
+    const val BG = 0xfff2f2f7.toInt()
+    const val SURFACE = 0xffffffff.toInt()
+    const val SURFACE_ALT = 0xfff2f2f7.toInt()
+    const val BORDER = 0xffc6c6c8.toInt()
+    const val ACCENT = 0xff007aff.toInt()
+    const val CYAN = 0xff5ac8fa.toInt()
+    const val GREEN = 0xff34c759.toInt()
+    const val AMBER = 0xffff9500.toInt()
+    const val DANGER = 0xffff3b30.toInt()
+    const val TEXT = 0xff000000.toInt()
+    const val MUTED = 0xff8e8e93.toInt()
+    const val CTA_FILL = 0xff007aff.toInt()
+    const val CTA_INK = 0xffffffff.toInt()
 
     fun dp(ctx: Context, value: Int): Int =
         (value * ctx.resources.displayMetrics.density).roundToInt()
@@ -89,14 +89,14 @@ internal object UiKit {
         host.requestApplyInsets()
     }
 
-    fun roundedBg(ctx: Context, fill: Int, radiusDp: Int = 14, strokeColor: Int = BORDER): GradientDrawable =
+    fun roundedBg(ctx: Context, fill: Int, radiusDp: Int = 10, strokeColor: Int = BORDER): GradientDrawable =
         GradientDrawable().apply {
             setColor(fill)
             cornerRadius = dp(ctx, radiusDp).toFloat()
             if (strokeColor != 0) setStroke(maxOf(1, dp(ctx, 1)), strokeColor)
         }
 
-    fun card(ctx: Context, radiusDp: Int = 16): LinearLayout = LinearLayout(ctx).apply {
+    fun card(ctx: Context, radiusDp: Int = 12): LinearLayout = LinearLayout(ctx).apply {
         orientation = LinearLayout.VERTICAL
         background = roundedBg(ctx, SURFACE, radiusDp, BORDER)
         setPadding(dp(ctx, 16), dp(ctx, 14), dp(ctx, 16), dp(ctx, 14))
