@@ -38,7 +38,7 @@
     <string name="mode_vision">Smart Vision</string>
     <string name="mode_live">Gemini Live</string>
     <string name="add_widget">Add Widget to Home</string>
-    <string name="home_credit">Aixo · developed by عبده</string>
+    <string name="home_credit">Aixo · developed by Abdulrahman</string>
     <string name="home_enable_accessibility">Enable Aixo Controls in Accessibility to start</string>
     <string name="home_reconnecting_accessibility">Reconnecting Aixo Controls…</string>
     <string name="home_accessibility_killed">System paused Controls — tap Start to reconnect</string>
