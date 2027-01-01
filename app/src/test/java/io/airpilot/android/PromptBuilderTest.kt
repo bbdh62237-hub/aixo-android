@@ -64,18 +64,17 @@ class PromptBuilderTest {
     }
 
     @Test
-    fun `both system prompts include AirPilot creator identity repo links and memory tools`() {
+    fun `both system prompts carry the Aixo identity, upstream credit and memory tools`() {
         for (prompt in listOf(PromptBuilder.SMART_VISION_SYSTEM_PROMPT, PromptBuilder.GEMINI_LIVE_SYSTEM_PROMPT)) {
-            assertTrue(prompt.contains(PromptBuilder.CREATOR_NAME))
-            assertTrue(prompt.contains(PromptBuilder.GITHUB_PROFILE_URL))
+            assertTrue(prompt.contains("Aixo"))
             assertTrue(prompt.contains(PromptBuilder.REPO_URL))
-            assertTrue(prompt.contains(PromptBuilder.WEBSITE_URL))
+            assertTrue(prompt.contains("AirPilot engine"))
+            assertTrue(prompt.contains("modified fork"))
             assertTrue(prompt.contains("save_memory"))
             assertTrue(prompt.contains("recall_memory"))
             assertTrue(prompt.contains("forget_memory"))
             assertTrue(prompt.contains("zero-prompt"))
-            assertTrue(prompt.contains("Egyptian software engineer"))
-            assertTrue(prompt.contains("genuine pride"))
+            assertTrue(prompt.contains("Egyptian colloquial Arabic"))
         }
     }
 
@@ -94,7 +93,7 @@ class PromptBuilderTest {
                 memoryEnabled = true,
             ),
         )
-        assertTrue(block.contains("AirPilot v1.3.0"))
+        assertTrue(block.contains("Aixo v1.3.0"))
         assertTrue(block.contains("Android 15 (API 35)"))
         assertTrue(block.contains("Xiaomi 14"))
         assertTrue(block.contains("Zero-Prompt Accessibility Capture"))

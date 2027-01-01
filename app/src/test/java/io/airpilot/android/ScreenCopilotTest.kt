@@ -22,9 +22,9 @@ import org.junit.Test
 class ScreenCopilotTest {
 
     @Test
-    fun `defaults preserve voice assist and use simpler Hey Pilot wake phrase`() {
+    fun `defaults preserve voice assist and use the Aixo wake phrase`() {
         assertFalse(ProviderConfig().assistLaunchesSpotlight)
-        assertEquals("Hey Pilot", WakeProfileStore.DEFAULT_PHRASE)
+        assertEquals("يا أكسو", WakeProfileStore.DEFAULT_PHRASE)
     }
 
     @Test
