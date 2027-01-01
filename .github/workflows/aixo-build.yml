@@ -1,9 +1,17 @@
 # Aixo build pipeline.
 #
-# This workflow carries the fork changes (name, launcher mark, palette, Egyptian
-# Arabic default, wake word, update channel) as an idempotent patch, applies them,
-# commits them once, then assembles and publishes the APK. The patch step is a
-# no-op on later runs, so this file doubles as the normal build pipeline.
+# Two jobs in one file:
+#  1. Carries the fork changes (name, launcher mark, palette, Egyptian Arabic
+#     default, wake word, update channel) as an idempotent patch and commits them
+#     once. The patch is a no-op on later runs.
+#  2. Builds the APK. If the signing password secret is present, it recovers the
+#     release keystore, which is stored here only as an AES-256 encrypted blob
+#     (the password lives in Actions secrets and never in this file), signs a
+#     release build and publishes it. Without the secret it falls back to a
+#     debug-signed APK.
+#
+# The signing key is ours: losing it means future builds cannot update an
+# installed app in place, so keep a backup of the password.
 name: Aixo build
 
 on:
@@ -179,6 +187,27 @@ jobs:
             git push
           fi
 
+      - name: Recover signing key
+        id: signing
+        env:
+          KS_PASS: ${{ secrets.AIXO_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KS_PASS" ]; then
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "No signing password secret set; building a debug-signed APK."
+            exit 0
+          fi
+          base64 -d > "$RUNNER_TEMP/keystore.enc" <<'KSB64'
+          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
+          KSB64
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in "$RUNNER_TEMP/keystore.enc" -out "$RUNNER_TEMP/aixo.p12" -pass "env:KS_PASS"
+          echo "AIRPILOT_KEYSTORE=$RUNNER_TEMP/aixo.p12" >> "$GITHUB_ENV"
+          echo "AIRPILOT_KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+          echo "AIRPILOT_KEY_ALIAS=aixo" >> "$GITHUB_ENV"
+          echo "AIRPILOT_KEY_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+          echo "Signing key recovered."
+
       - name: JDK 21 and Android SDK 37
         run: |
           if [ -n "${JAVA_HOME_21_X64:-}" ]; then
@@ -190,21 +219,26 @@ jobs:
           yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
           "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;36.0.0" || true
 
-      - name: Assemble debug APK
+      - name: Assemble APK
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon :app:assembleDebug --stacktrace
+          mkdir -p dist
+          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
+            ./gradlew --no-daemon :app:assembleRelease --stacktrace
+            cp app/build/outputs/apk/release/app-release.apk "dist/Aixo-${GITHUB_RUN_NUMBER}.apk"
+          else
+            ./gradlew --no-daemon :app:assembleDebug --stacktrace
+            cp app/build/outputs/apk/debug/app-debug.apk "dist/Aixo-${GITHUB_RUN_NUMBER}-debug.apk"
+          fi
+          (cd dist && sha256sum *.apk | tee SHA256SUMS)
 
       - name: Publish APK release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk "dist/Aixo-${GITHUB_RUN_NUMBER}.apk"
-          (cd dist && sha256sum *.apk | tee SHA256SUMS)
           gh release create "aixo-${GITHUB_RUN_NUMBER}" dist/* \
             --title "Aixo build ${GITHUB_RUN_NUMBER}" \
-            --notes "Debug-signed Aixo APK built from ${GITHUB_SHA} by GitHub Actions."
+            --notes "Built from ${GITHUB_SHA} by GitHub Actions."
 
       - name: Upload artifact
         if: always()
