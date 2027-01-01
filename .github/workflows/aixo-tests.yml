@@ -1,0 +1,135 @@
+# Runs a JVM test (Robolectric) that proves the floating pill hands its state to
+# the ribbon, without a device or an emulator, and publishes the report to the
+# shots branch.
+name: Aixo tests
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  tests:
+    name: Ribbon state on the JVM
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Add the test harness
+        run: |
+          python3 - <<'PYEOF'
+          from pathlib import Path
+          root = Path('.')
+          gradle = root / 'app/build.gradle.kts'
+          s = gradle.read_text(encoding='utf-8')
+          if 'robolectric' not in s:
+              s = s.replace('    testImplementation("junit:junit:4.13.2")',
+                            '    testImplementation("junit:junit:4.13.2")\n    testImplementation("org.robolectric:robolectric:4.14.1")', 1)
+          if 'isIncludeAndroidResources' not in s:
+              s = s.replace('        unitTests.isReturnDefaultValues = true',
+                            '        unitTests.isReturnDefaultValues = true\n        unitTests.isIncludeAndroidResources = true', 1)
+          gradle.write_text(s, encoding='utf-8')
+
+          test = '''package com.aixo.assistant.overlay
+
+          import com.aixo.assistant.R
+          import org.junit.Assert.assertEquals
+          import org.junit.Test
+          import org.junit.runner.RunWith
+          import org.robolectric.RobolectricTestRunner
+          import org.robolectric.RuntimeEnvironment
+          import org.robolectric.annotation.Config
+
+          /**
+           * Aixo: proves on the JVM, without a device, that the floating pill hands the
+           * state it is given to the ribbon the user actually sees, and that the bar comes
+           * back out of the speaking shape when the voice stops.
+           */
+          @RunWith(RobolectricTestRunner::class)
+          @Config(sdk = [31])
+          class RibbonStateTest {
+
+              private fun pill(): FloatingHudPill =
+                  FloatingHudPill(RuntimeEnvironment.getApplication(), onStop = {})
+
+              private fun ribbon(p: FloatingHudPill): AixoRibbonView {
+                  val f = FloatingHudPill::class.java.getDeclaredField("bars")
+                  f.isAccessible = true
+                  return f.get(p) as AixoRibbonView
+              }
+
+              private fun state(v: AixoRibbonView): Int {
+                  val f = AixoRibbonView::class.java.getDeclaredField("state")
+                  f.isAccessible = true
+                  return f.getInt(v)
+              }
+
+              @Test
+              fun listeningLabelRipples() {
+                  val ctx = RuntimeEnvironment.getApplication()
+                  val p = pill()
+                  p.setState(ctx.getString(R.string.listening), 0xff22d3ee.toInt())
+                  assertEquals(AixoRibbonView.LISTENING, state(ribbon(p)))
+              }
+
+              @Test
+              fun workingLabelTravels() {
+                  val ctx = RuntimeEnvironment.getApplication()
+                  val p = pill()
+                  p.setState(ctx.getString(R.string.working), 0xff3b82f6.toInt())
+                  assertEquals(AixoRibbonView.THINKING, state(ribbon(p)))
+              }
+
+              @Test
+              fun speakingComesFromTheVoiceAndRevertsToTheLabel() {
+                  val ctx = RuntimeEnvironment.getApplication()
+                  val p = pill()
+                  p.setState(ctx.getString(R.string.listening), 0xff22d3ee.toInt())
+                  p.setRibbonOnly(AixoRibbonView.SPEAKING)
+                  assertEquals(AixoRibbonView.SPEAKING, state(ribbon(p)))
+                  p.refreshRibbon()
+                  assertEquals(AixoRibbonView.LISTENING, state(ribbon(p)))
+              }
+
+              @Test
+              fun stoppedIsItsOwnShape() {
+                  val v = AixoRibbonView(RuntimeEnvironment.getApplication())
+                  v.setState(AixoRibbonView.STOPPED)
+                  assertEquals(AixoRibbonView.STOPPED, state(v))
+              }
+          }
+          '''
+          (root / 'app/src/test/java/com/aixo/assistant/overlay').mkdir(parents=True, exist_ok=True)
+          (root / 'app/src/test/java/com/aixo/assistant/overlay/RibbonStateTest.kt').write_text(test, encoding='utf-8')
+          print('harness written')
+          PYEOF
+
+      - name: Run the test
+        run: |
+          set +e
+          ./gradlew :app:testDebugUnitTest --tests '*RibbonStateTest*' --no-daemon 2>&1 | tee test-log.txt
+          echo "gradle_exit=${PIPESTATUS[0]}" >> test-log.txt
+          tail -20 test-log.txt
+
+      - name: Publish the report
+        if: always()
+        run: |
+          mkdir -p preview/tests
+          cp -r app/build/reports/tests/testDebugUnitTest/. preview/tests/ 2>/dev/null || true
+          cp app/build/test-results/testDebugUnitTest/*.xml preview/tests/ 2>/dev/null || true
+          cp test-log.txt preview/tests/ 2>/dev/null || true
+          git config user.name "aixo-tests"
+          git config user.email "aixo-tests@users.noreply.github.com"
+          git checkout -B shots
+          git add -f preview/tests
+          git commit -m "unit test report from run ${GITHUB_RUN_NUMBER}" || echo "nothing to commit"
+          git push -f origin shots
